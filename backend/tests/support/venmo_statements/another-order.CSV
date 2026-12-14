@@ -1,0 +1,6 @@
+Account Statement - (@alex) ,,,,,,,,,,,,
+Account Activity,,,,,,,,,,,,
+,Amount (total),ID,Datetime,Status,Type,Note,From,To,Amount (fee),Terminal Location,Beginning Balance,Ending Balance
+,,,,,,,,,,,$212.40,
+,- $48.00,3412345678901234567,2026-10-11T20:15:00,Complete,Payment,,Alex Kim,Corner Bookshop,,Venmo,,
+,,,,,,,,,,,,$164.40

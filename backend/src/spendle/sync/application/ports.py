@@ -34,6 +34,7 @@ from spendle.sync.domain.paypal import PayPalCredential
 from spendle.sync.domain.reported import ReportedSet
 from spendle.sync.domain.runs import RunInProgress, SyncRun
 from spendle.sync.domain.services import Service
+from spendle.sync.domain.statement import StatementFile
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
 
 
@@ -209,6 +210,27 @@ class ActivityFiles(Protocol):
 
         A file that cannot be read to its end is refused here rather than half-answered, which is
         what makes `ACC-R45`'s \"nothing from it was stored\" true rather than lucky.
+        """
+        ...
+
+
+@runtime_checkable
+class StatementFiles(Protocol):
+    """`VNM-R04`, `VNM-R05`: the Venmo statements a member imports, read whole.
+
+    A port for the reason `ActivityFiles` above is one (`PLAN.md` §3 puts a file reader in the
+    adapters layer). What crosses it is the domain's own shape — every record the file holds, each
+    with the line it was read from — so the reader decides nothing, and *finding* the header among
+    those records stays a rule with the other rules (`sync.domain.statement`).
+    """
+
+    def read(self, content: bytes) -> StatementFile:
+        """`VNM-R04`, `ACC-R45`: every record the file holds, or a refusal of a file that stops.
+
+        A file that cannot be read to its end is refused here rather than half-answered, which is
+        what makes `ACC-R45`'s "nothing from it was stored" true rather than lucky. The header is
+        *not* chosen here: the records are handed over as the file wrote them, and which of them
+        carries the column names is `VNM-R04`'s rule.
         """
         ...
 

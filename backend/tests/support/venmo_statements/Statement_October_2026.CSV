@@ -1,0 +1,12 @@
+Account Statement - (@alex) ,,,,,,,,,,,,,,,,,,,,,
+Account Activity,,,,,,,,,,,,,,,,,,,,,
+,ID,Datetime,Type,Status,Note,From,To,Amount (total),Amount (tip),Amount (tax),Amount (fee),Tax Rate,Tax Exempt,Funding Source,Destination,Beginning Balance,Ending Balance,Statement Period Venmo Fees,Terminal Location,Year to Date Venmo Fees,Disclaimer
+,,,,,,,,,,,,,,,,$212.40,,,,,
+,3412345678901234561,2026-10-28T18:04:11,Payment,Complete,"Pizza night
+Split with Jordan",Jordan Lee,Alex Kim,$18.00,,0,,0,,,,,,,Venmo,,
+,3412345678901234562,2026-10-24T09:12:40,Payment,Complete,,Alex Kim,Corner Bookshop,- $32.50,,0,,0,,,,,,,Venmo,,
+,3412345678901234563,2026-10-21T14:00:05,Transfer,Complete,,Alex Kim,Northfield Bank,- $100.00,,0,$1.75,0,,Bank of America ••4321,,,,,,,
+,3412345678901234564,2026-10-19T11:22:33,Payment,Pending,Concert tickets,Alex Kim,Riley Park,- $60.00,,0,,0,,,,,,,,,
+,3412345678901234565,10/14/2026,Payment,Complete,Rent split,Alex Kim,Casey Moore,- $450.00,,0,,0,,,,,,,,,
+,3412345678901234566,2026-10-02T08:00:00,Payment,Complete,,Alex Kim,Garden Supply Co,"- $1,234.50",,0,,0,,,,,,,,,
+,,,,,,,,,,,,,,,,,$86.15,$0.00,,$0.00,This statement is a record of your Venmo account. Keep it for your records.

@@ -654,3 +654,99 @@ class AnActivityRowCannotBeStored(ValidationFailed):
     """
 
     code = "activity_row_cannot_be_stored"
+
+
+class StatementFileIsNotText(ValidationFailed):
+    """`VNM-R05`, `ACC-R45`: a file that is not text at all, so there is no record in it to read.
+
+    A member can hand Spendle a statement in another shape than the CSV Venmo's *Download CSV*
+    button writes — a PDF, a photograph of a screen — and those bytes are refused whole rather than
+    decoded as though they were text, in words that say what to download instead.
+    """
+
+    code = "statement_file_is_not_text"
+    field = "file"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This file is not text. Download the statement again from Venmo with Download CSV."
+        )
+
+
+class StatementFileCannotBeRead(ValidationFailed):
+    """`VNM-R05`, `ACC-R45`: a statement that cannot be read to its end, refused whole at its line.
+
+    An unclosed quoted field is the way this happens: a member's own note may wrap onto several
+    lines, and one the file never closes swallows every record after it. The reading stops where the
+    quoting does, and nothing of the file is stored rather than everything up to the record that
+    broke.
+    """
+
+    code = "statement_file_cannot_be_read"
+    field = "file"
+
+    def __init__(self, line: int, problem: str) -> None:
+        super().__init__(
+            f"This statement cannot be read to its end at line {line}: {problem}."
+            " Spendle stored nothing."
+        )
+        self.line = line
+
+
+class StatementFileHasNoColumns(ValidationFailed):
+    """`VNM-R05`, `VNM-S06`: a statement without a column the reader needs, refused whole.
+
+    Every missing column is named, because a member fixes this by downloading the statement again
+    with the columns it needs rather than by guessing which one is wrong — and a file whose header
+    was never found names every required column, because a header that was not found holds nothing.
+    The names travel beside the sentence as `missing_columns`, so a client can mark them without
+    reading the prose.
+    """
+
+    code = "statement_file_has_no_columns"
+    field = "file"
+
+    def __init__(self, missing: Sequence[str]) -> None:
+        self.missing = tuple(missing)
+        super().__init__(
+            f"This file has no {_the_columns_named(self.missing)}."
+            " Download the statement again from Venmo with Download CSV. Spendle stored nothing."
+        )
+
+    def details(self) -> dict[str, object]:
+        """`VNM-R05`: the columns that were not there, so a client needs no sentence parsed."""
+        return {"missing_columns": list(self.missing)}
+
+
+class StatementIsNotInTheHouseholdsCurrency(ValidationFailed):
+    """`VNM-R09` with `SPD-R07`: a household whose money is not in US dollars cannot read one.
+
+    A statement carries no currency column at all, because Venmo writes one in US dollars and
+    nothing else, so there is nothing in the file to compare with the household's money: a household
+    in another currency is refused the import with its own currency named rather than having every
+    amount of the statement read as dollars it is not. The sentence is the approved page's own
+    (`docs/mocks/phase-24-venmo/states.html`).
+    """
+
+    code = "statement_currency_is_not_the_households"
+    field = "currency"
+
+    def __init__(self, *, household_currency: str) -> None:
+        super().__init__(
+            "A Venmo statement is in US dollars."
+            f" This household uses {household_currency}."
+            " Spendle uses one currency. Spendle cannot import this file, and stored nothing."
+        )
+        self.household_currency = household_currency
+
+
+class AStatementRowCannotBeStored(ValidationFailed):
+    """`VNM-R06`, `VNM-R07`: a record of a statement that cannot be stored, and why.
+
+    Not a refusal of a request: nobody asked for this record. A report names the record's line and
+    this sentence, and the rest of the statement imports (`ACC-R43`, `ACC-R47`), so it is caught
+    where the report is written and never reaches the API layer — a `ValidationFailed` all the same,
+    because that is what it is: a value that cannot mean anything.
+    """
+
+    code = "statement_row_cannot_be_stored"

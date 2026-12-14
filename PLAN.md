@@ -3402,8 +3402,9 @@ of slices 24.1 to 24.5 is `scripts/check.sh --no-specs`:** `VNM`'s scenarios hav
 - [x] **24.2 The `VENMO` service: the tile, the word, the limit of 5, the way by file only, and the
   connection's one reported account — the Venmo balance, in the household's currency, typed `WALLET`
   (`SYN-R53` to `SYN-R58`, `VNM-R01`, `R02`). Done on 2026-12-13.** See the 24.2 note.
-- [ ] **24.3 The statement reader: the header found rather than assumed, the 21 columns, the two balance
-  records, and the rules a row is read and stored by (`VNM-R03` to `R09`).**
+- [x] **24.3 The statement reader: the header found rather than assumed, the 21 columns, the two balance
+  records, and the rules a row is read and stored by (`VNM-R03` to `R09`). Done on 2026-12-13.** See
+  the 24.3 note.
 - [ ] **24.4 Import statement: the preview, the report, the run, the snapshot and the duplicates, through
   the file path `PPL-R20` to `R23` already built (`VNM-R10` to `R13`).**
 - [ ] **24.5 The pages: the Venmo tile and page, Import statement, and View and Edit for a connection by
@@ -22845,4 +22846,139 @@ the two balance records, and the rules a row is read and stored by (`VNM-R03` to
 come first, run failing, and its fixtures are written to the shape `docs/research/venmo.md` section 3
 read from a real statement — two preamble records, the header with an unnamed first field, the
 beginning balance, the activity, and the ending balance.
+
+
+### Phase 24, slice 24.3 — the statement reader, 2026-12-13
+
+**What was built.** The statement's own reading: the header found rather than assumed, the columns
+read by their names, the two balance records that are not rows, and every rule a record is read by.
+
+- `backend/src/spendle/sync/domain/statement.py` — the whole of `VNM-R04` to `R09`: `REQUIRED_COLUMNS`
+  (the five) and `OPTIONAL_COLUMNS` (the seven read when the header carries them), `HEADER_MARKERS`
+  (the two column names that tell the header from the records before it), `STORABLE_STATUSES`
+  (`Complete` alone), `DATE_FORM`, `FEE_SUFFIX`/`THE_FEE_DESCRIPTION`, `THE_STATEMENTS_CURRENCY`, the
+  two skip sentences, the two reasons a row's own text can stop it, and the records —
+  `StatementRecord`, `StatementFile`, `StatementColumns`, `StatementRow`, `Rejection`,
+  `MappedStatement` with its two balances. `the_header_of`, `the_columns_found`,
+  `require_the_columns`, `map_the_statement` and `check_the_households_currency` are what a caller
+  reads; everything else is private.
+- `backend/src/spendle/sync/adapters/statement_file.py` — `StatementFiles.read`: the member's bytes
+  become the file's records, each with the line it was read from, read with `utf-8-sig` and
+  `strict=True` so an unclosed quoted field stops the reading instead of swallowing the rest of the
+  file. **The header is not this reader's to choose**: which record carries the column names is
+  `VNM-R04`'s rule, so every record crosses the boundary and the rule is applied beside the others.
+- `backend/src/spendle/sync/application/ports.py` — the `StatementFiles` port, beside
+  `ActivityFiles` and for the same reason (`PLAN.md` §3 puts a file reader in the adapters layer).
+- `backend/src/spendle/sync/domain/errors.py` — `StatementFileIsNotText`,
+  `StatementFileCannotBeRead`, `StatementFileHasNoColumns` (with `missing_columns` in its details),
+  `StatementIsNotInTheHouseholdsCurrency` and `AStatementRowCannotBeStored`. The columns refusal and
+  the currency refusal are the approved pages' own words
+  (`docs/mocks/phase-24-venmo/import-statement.html`, `states.html`).
+- `backend/tests/support/venmo_statements/` — four fixture statements written to the shape a real one
+  has, with every value invented: `Statement_October_2026.CSV` (the month the mocks draw: a payment
+  in with a note of two lines, a payment out with no note, a transfer out with a fee and a named
+  funding source, a pending row, a row dated `10/14/2026`, and an amount written `- $1,234.50`),
+  `another-order.CSV`, `missing-columns.CSV` and `no-balance.CSV`.
+- `backend/tests/support/venmo.py` — `the_statement_file` reads one fixture by name, and
+  `a_statement_of`/`a_row` write the same layout around rows a test varies one at a time, so a rule
+  is held without a file per case.
+- `backend/tests/unit/sync/test_venmo_statement.py` — 39 tests over `VNM-R04` to `R10`, every one of
+  them through the real reader and the real layout.
+
+
+**The date is the file's own day, and the zone is not guessed.** `Datetime` is a local value with no
+offset, so the row's date is the day the file states and nothing is converted: moving it by a zone the
+file does not name would make the row disagree with the statement a member is reconciling against.
+`VNM-S08`'s own row — `2025-09-12T23:10:08` with a household in New York — is 12 September, which is
+what the rule's words and the scenario both give. A value that *states* an offset is refused rather
+than read as a day, with the same sentence: the form `VNM-R07` names has no zone, and reading one the
+file states would move the day in one direction or the other with nothing saying it should. Which zone
+the file writes its values in is item 8 of `docs/research/venmo.md` section 5, and the manual check is
+what settles it — a correction that changes what `015` asks for is an amendment, not a quiet change
+here. This is `ACC-R49`'s reading of an OFX stamp, for the same reason.
+
+**Two readings of `VNM-R04` and `VNM-R05`, recorded.**
+
+- **The header is the first record whose fields carry both `ID` and `Datetime`** — the two column
+  names a statement's preamble cannot carry — and it answers as that record's own fields, **its
+  unnamed first field among them**: the position a column is read at is the record's own, so a header
+  of 21 names would put every column one field out. `the_columns_found` filters to the twelve columns
+  the reader reads, which is why the empty first field is not among the names a page draws.
+- **A record is a statement row when it carries an `ID` or a `Datetime`**, because `VNM-R05` says a
+  record that carries *no `ID` and no `Datetime`* is not one. The month's two balance records carry
+  neither and are read as balances; a record carrying one of the two is a row, and one whose other
+  field is blank is a row that is **refused**, with the reason naming what it has not got, rather than
+  a record that disappears from the counts in silence.
+
+**The RED, and it failed for the right reason.** The tests were written first and run through the
+watcher before any of the code existed:
+
+```
+venmo-24-3-red    exit=1  mypy: "spendle.sync.domain.errors" has no attribute
+                          "StatementFileHasNoColumns"; ... "StatementIsNotInTheHouseholdsCurrency";
+                          ... "StatementFileIsNotText"; ... "StatementFileCannotBeRead"; and
+                          "spendle.sync.domain.statement" and "spendle.sync.adapters.statement_file"
+                          do not exist at all
+venmo-24-3-red2   exit=2  ImportError: cannot import name 'StatementFileHasNoColumns' from
+                          'spendle.sync.domain.errors'; 1 error during collection
+```
+
+Both name the code that was missing and nothing else — the tests' own lint and format were clean
+before the run, which is the fault 24.2's first two red runs recorded and this slice did not repeat.
+
+**Two expectations in this slice's own new tests were wrong, and both were corrected** (`.clinerules`
+section 4: a test may be edited to fix a mistake in the test itself, and it is said out loud here and
+in the handoff).
+
+- `test_VNM_R04_the_header_is_found_whatever_the_records_before_it_hold` and
+  `test_a_fixture_states_its_columns_in_the_real_statements_own_order` asserted the header was the
+  21 column names; the header *row* is those names behind its own unnamed first field, so the
+  expectation is now `("", *THE_COLUMNS)`. The code was right and the tests were wrong about the
+  file's shape — the same field the fixture is built around, and the reason a column's position is
+  the record's own.
+- `test_the_reader_refuses_a_statement_it_cannot_read_to_its_end` expected the unclosed quote to be
+  reported at line 3 while its input held the quote on line 2, where the reader stopped. The input
+  now wraps the note onto a third line, so the test asserts what it means to: the line a record is
+  reported at is the last one it occupies.
+
+**Two things the approved import page draws differently, and 24.5 settles them.** Neither changes what
+this slice built, and both are the page's rather than the reader's:
+
+- The pill list on `import-statement.html` names ten columns; the reader reads twelve, because
+  `VNM-R05` names `Funding Source` and `Beginning Balance` among the seven a statement's header
+  carries and this reader reads. A page that draws what `the_columns_found` answers will show twelve
+  for a real statement, so the mock is corrected at 24.5.
+- The mock's preview lines read as *party, then description* (`Jordan Lee` / `Pizza night`) and give a
+  row with no note Venmo's `Type` word as its second line. The built PayPal page draws the bold name
+  as the row's **description** and the second line as its **payee**, and only when the two differ
+  (`frontend/src/features/connections/ImportFileScreen.tsx`), which for a Venmo row with no note is
+  the party's name twice and so one line. `015` fixes what the description and the payee *are* and
+  says nothing about which is bold, so 24.5 draws the page to the built convention and corrects the
+  mock where it differs.
+
+**The gate, run and passed.** `scripts/check.sh --no-specs`, the phase's own intermediate gate:
+
+```
+gate-24-3   exit=0 seconds=151   GATE PASSED
+            All checks passed! / Success: no issues found in 782 source files
+            2002 passed in 65.51s / 1 passed in 2.49s / 3 passed in 54.47s
+            Test Files 67 passed (67) / Tests 604 passed (604)
+            scenario coverage: no spec required; 533 scenario tests, no skipped test
+```
+
+The backend count moved 1963 → 2002, which is this slice's 39 tests and nothing else: no other test
+in the suite changed, and the coverage line is 24.2's own 533 because a rule-level test is not a
+scenario test. `slice-24-3-green3` is the slice gate over the new file: `exit=0`, `All checks passed!`,
+`39 passed in 0.44s`.
+
+**This note's own edits to `PLAN.md` came after that run, so every test file this slice touched was
+run again over the final tree** — the new one and the two that read the plan:
+`slice-24-3-final` → `finished name=slice-24-3-final exit=0 seconds=30`, `All checks passed!`,
+`Success: no issues found in 750 source files`, `99 passed in 11.75s`.
+
+**Next:** slice 24.4 — Import statement: the preview, the report, the run, the snapshot and the
+duplicates, through the file path `PPL-R20` to `R23` already built (`VNM-R10` to `R13`). The ending
+balance this slice reads is what 24.4 stores as the mapped account's snapshot (`SYN-R24`), the fee row
+`VNM-R08` names is what it writes beside the row, and `check_the_households_currency` is what refuses a
+household whose money is not in US dollars.
 
