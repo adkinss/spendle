@@ -40,6 +40,7 @@ from spendle.operations.adapters.logging import configure_logging
 from spendle.shared.adapters.encryption import AesGcmCipher
 from spendle.shared.domain.money import Currency
 from spendle.sync.application.paypal import PAYPAL_CREDENTIAL_LOGGER
+from tests.support import accounts as accounts_api
 from tests.support import api, identity, sync
 from tests.support.database import (
     TestDatabase,
@@ -253,6 +254,70 @@ async def test_PPL_S05_a_connection_by_file_reports_one_account_and_makes_no_req
         assert row is not None
         assert row["way"] == "FILE"
         assert row["encrypted_access_url"] is None, "a connection by file holds a credential"
+
+
+@pytest.mark.anyio
+async def test_PPL_S26_the_balance_becomes_a_wallet_and_another_type_is_refused(
+    database: TestDatabase, clock: FixedClock
+) -> None:
+    """`PPL-S26`, `PPL-R04`, `SYN-R15`: one account, in the household's currency, and a wallet.
+
+    A connection by file reports the household's balance at PayPal, and the type of the account a
+    mapping makes of it is that service's own fact rather than the member's answer (amendment 003 of
+    2026-12-14): a mapping naming `CHECKING` is refused on the field `type` with nothing created and
+    the reported account left unmapped, and the same mapping naming `WALLET` leaves the account the
+    approved Edit page draws for this connection (`docs/mocks/phase-23-paypal/edit-paypal.html`).
+    """
+    with FakePayPal() as paypal:
+        app = paypal_app(database, paypal=paypal, clock=clock)
+        async with api.signed_in(app) as (sam, sam_token):
+            made = await add_paypal_file_connection(sam, token=sam_token, name="Alex's PayPal")
+            assert made.status_code == 201, made.text
+            connection_id = str(made.json()["connection"]["id"])
+            listed = await sync.read_reported_accounts(sam, connection_id)
+            assert listed.status_code == 200, listed.text
+            reported = sync.reported_account_id_for(listed, Currency.USD.value)
+            # `SYN-R17`: the balance is reported in the household's currency, so the account this
+            # mapping creates is the household's own money. A new account holds no balance yet, so
+            # the currency is read where the source stated it (`ACC-R16` shows it on the balance).
+            assert listed.json()["accounts"][0]["currency"] == Currency.USD.value
+
+            refused = await sync.map_reported_account(
+                sam,
+                connection_id,
+                reported,
+                token=sam_token,
+                name="Alex's PayPal",
+                type="CHECKING",
+            )
+            assert refused.status_code == 422, refused.text
+            refusal = refused.json()["error"]
+            assert refusal["code"] == "reported_account_type_is_not_the_services"
+            assert refusal["field"] == "type"
+            assert "PayPal" in refusal["message"], "the refusal does not name the service"
+            assert await identity.count(database, "accounts") == 0, "a refused mapping made one"
+
+            row = await sync.reported_account_row(database, reported)
+            assert row is not None
+            assert row["state"] == "UNMAPPED", "a refused mapping decided the row"
+            assert row["spendle_account_id"] is None
+
+            mapped = await sync.map_reported_account(
+                sam,
+                connection_id,
+                reported,
+                token=sam_token,
+                name="Alex's PayPal",
+                type="WALLET",
+            )
+            assert mapped.status_code == 200, mapped.text
+            account_id = str(mapped.json()["reported_account"]["spendle_account_id"])
+            accounts = await accounts_api.read_accounts(sam)
+            assert accounts.status_code == 200, accounts.text
+            by_id = {str(one["id"]): one for one in accounts.json()["accounts"]}
+            assert by_id[account_id]["type"] == "WALLET", "the balance is not a wallet account"
+
+        assert paypal.requests == (), "a connection by file made a request"
 
 
 @pytest.mark.anyio

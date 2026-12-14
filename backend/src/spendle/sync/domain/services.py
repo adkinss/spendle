@@ -56,6 +56,19 @@ FILE_ACT_WORDS: dict[Service, str] = {
 THE_FILE_ACT_OF_A_SERVICE_WITHOUT_ONE = "Import file"
 
 
+#: `VNM-R02`, `PPL-R04`, `SYN-R15`: what a service's one reported account *is*, where it is not a
+#: bank account the member types themselves. A payment service reports the household's balance kept
+#: at that service, and a balance at a payment service is a `WALLET` by `ACC-R02`'s own definition —
+#: *an account at a payment service that holds a balance and pays for purchases* — so its type is a
+#: fact about the service rather than an answer a form gives. A service absent from this mapping is
+#: one whose accounts a member types as they map them, which is every bank (`ACC-R02`).
+#:
+#: The word is written here as the type an account is created with rather than as
+#: `spendle.accounts.domain.AccountType`: the accounts area applies `ACC-R02` when the account is
+#: written, so this area names a type and creates nothing.
+THE_BALANCE_TYPE: dict[Service, str] = {Service.PAYPAL: "WALLET", Service.VENMO: "WALLET"}
+
+
 def limit_for(service: Service) -> int:
     """`SYN-R06`: the number of live connections of this service a household may hold."""
     return LIMITS[service]
@@ -64,6 +77,18 @@ def limit_for(service: Service) -> int:
 def words_for(service: Service) -> str:
     """`SYN-R06`, `SYN-R55`: the service's own word, which a refusal names it with."""
     return WORDS[service]
+
+
+def the_type_the_account_of(service: Service) -> str | None:
+    """`VNM-R02`, `PPL-R04`, `SYN-R15`: the one type the account a mapping makes of this service's
+    reported account has, or nothing for a service whose accounts the member types themselves.
+
+    Read by the act that maps (`SYN-R15`) and by the form, so a refusal and a screen cannot disagree
+    about it, and a later service that keeps a balance for its holder is one line here and no
+    sentence written anywhere else. `SIMPLEFIN` answers nothing: a bank reports accounts of many
+    kinds and only its holder knows which is which, so that answer stays the member's (`ACC-R02`).
+    """
+    return THE_BALANCE_TYPE.get(service)
 
 
 def the_file_act_of(service: Service) -> str:

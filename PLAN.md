@@ -3427,8 +3427,9 @@ slice is a RED run of its own tests and then the least code that passes them.
   17, `PPL` 26). Done on 2026-12-14.** See the 25.1 note.
 - [x] **25.2 The mock drawn, rendered and approved** (`docs/mocks/phase-25-wallet-mapping/`). **Done on
   2026-12-14; approved by the user the same day.**
-- [ ] **25.3 The rule and the refusal: the service fact, the new refusal, and `MapReportedAccount` — RED
-  first, through both services' HTTP layers (`SYN-R15`, `VNM-S17`, `PPL-S26`).**
+- [x] **25.3 The rule and the refusal: the service fact, the new refusal, and `MapReportedAccount` — RED
+  first, through both services' HTTP layers (`SYN-R15`, `VNM-S17`, `PPL-S26`). Done on 2026-12-14.** See
+  the 25.3 note.
 - [ ] **25.4 The form: the type drawn as Wallet for such a connection and the mapping sent as `WALLET` —
   RED first (`VNM-R02`, `PPL-R04`).**
 - [ ] **25.5 The finding written into `docs/research/venmo.md` section 5 and the runbook's section 13, and
@@ -23399,3 +23400,123 @@ over the final tree:** `slice-25-1-final3` → `finished name=slice-25-1-final3 
 
 **Next:** slice 25.3 — the rule and the refusal: the service fact, the new refusal, and `MapReportedAccount`,
 RED first through both services' HTTP layers.
+
+### Phase 25, slice 25.3 — the rule and the refusal, 2026-12-14
+
+**What was written, and the boundary it keeps.** Three lines of production code and the tests that hold
+them, and nothing else of the application moved:
+
+- `backend/src/spendle/sync/domain/services.py` — **the fact**: `the_type_the_account_of(a_service)`, over a
+  `THE_BALANCE_TYPE` mapping that answers `WALLET` for `PAYPAL` and `VENMO` and nothing for `SIMPLEFIN`. It
+  sits beside `LIMITS`, `WORDS` and `FILE_ACT_WORDS` because it is the same kind of fact — one vocabulary
+  for the refusal, the act and the form, so a third service that keeps a balance is one line and no screen
+  learns its name (the amendment's choice 5). The word is written as the string a type is, not as
+  `accounts.domain.AccountType`: the accounts area applies `ACC-R02` itself when it writes the account.
+- `backend/src/spendle/sync/domain/errors.py` — **the refusal**:
+  `ReportedAccountTypeIsNotTheServices`, a `ValidationFailed` with the code
+  `reported_account_type_is_not_the_services` and `field = "type"`, whose sentence is the amendment's own:
+  *"This is the balance you keep at Venmo, and a balance at a payment service is always a wallet. Spendle
+  adds it as a wallet account."* — with PayPal's word in PayPal's own case (`words_for`). It follows
+  `SYN-R17`'s currency refusal in shape and in kind, because there is nothing wrong with the request except
+  one field.
+- `backend/src/spendle/sync/domain/mapping.py` — **the rule**:
+  `require_the_services_type(named=…, service=…)`, which refuses another type for a service that has one and
+  returns the one type the account is created with. The word is read as the type it is
+  (`named.strip().upper()`), the way `is_the_households_currency` reads the source's currency, so `wallet`
+  names `WALLET`. For a service with no such fact the named type is returned untouched, which is what leaves
+  every bank account's type the member's answer.
+- `backend/src/spendle/sync/application/mapping.py` — `MapReportedAccount` asks it **after** the three
+  refusals already there (the decision the row carries, the currency, the duplicate) and creates the account
+  with what the rule returned rather than with the form's word. Its docstring now says four refusals in the
+  order a member meets them.
+
+**The tests, written before the code.** `VNM-S17` and `PPL-S26` through both services' real HTTP layers, plus
+the vocabulary read without a route:
+
+- `backend/tests/unit/sync/test_venmo.py` —
+  `test_VNM_R02_the_type_of_the_account_a_mapping_makes_is_the_services_own`: the three services' facts, the
+  refusal's code, its field and its sentence word for word, and PayPal's own word in the same sentence. This
+  is the file the amendment named for the fact, and PayPal has no unit file of its own for this vocabulary —
+  its column's unit tests (`test_paypal_provider.py`, `test_paypal_rows.py`, `test_paypal_failures.py`) read
+  a status's meaning, a row's rules and a credential's refusal, and none of them reads `words_for`, `limit_for`,
+  the file act or the type — so both services are asserted here and PayPal's own path is proved end to end by
+  `PPL-S26` below.
+- `backend/tests/integration/sync/test_venmo_connections.py` —
+  `test_VNM_S17_a_mapping_of_another_type_is_refused_and_only_a_wallet_is_made`: the mapping naming `CHECKING`
+  is refused (`422`, the code, the field `type`, *Venmo* in the sentence), the accounts table stays empty and
+  the reported row stays `UNMAPPED` with no account named; the same mapping naming `WALLET` leaves the account
+  typed `WALLET`; and the purchase in it over the card's row that funded it is offered as a pair by phase 22's
+  own route. The pair half is there because `VNM-S17`'s words ask for it and because it is the finding — the
+  $576 that counted twice.
+- `backend/tests/integration/sync/test_paypal_connections.py` —
+  `test_PPL_S26_the_balance_becomes_a_wallet_and_another_type_is_refused`: the same two halves for a
+  connection by file, with the account in the household's currency read where the source stated it, and the
+  fake asked nothing.
+
+
+
+**The RED, quoted.** The tests were written first and run before a line of the code existed; the slice gate
+checks types before it runs tests, so the run stopped at the missing names — a missing module rather than a
+typo, which is the reason `.clinerules` section 4 asks for:
+
+```
+slice-25-3-red     finished name=slice-25-3-red exit=1 seconds=10
+                   (stopped at the first step, before mypy: two E501s of my own writing, rewrapped)
+slice-25-3-red2    finished name=slice-25-3-red2 exit=1 seconds=10
+                   All checks passed! / ==> mypy --strict (src and tests)
+tests/unit/sync/test_venmo.py:14: error: Module "spendle.sync.domain.errors" has no attribute
+                                       "ReportedAccountTypeIsNotTheServices"  [attr-defined]
+tests/unit/sync/test_venmo.py:15: error: Module "spendle.sync.domain.services" has no attribute
+                                       "the_type_the_account_of"  [attr-defined]
+```
+
+**The GREEN, and the two runs it took to get there.** `slice-25-3-green` → `exit=1`,
+`2 failed, 39 passed in 28.77s`: both new tests failed on `KeyError: 'currency'` — **my own wrong
+assumption, said out loud**: the account *list* fact carries no currency (`AccountFacts.balance` is where
+currency lives, and a new account holds no balance), so the scenario's "in the household's currency" is read
+where the source stated it — the reported account the listing shows — rather than off the created account.
+That is a mistake in the test I wrote, corrected in the test, and no assertion was weakened: the currency is
+still asserted, in the place the fact exists. `slice-25-3-green2` → `exit=1` on two more `E501`s of my own
+(comment lines at 102 and 101 characters), rewrapped. **GREEN:** `slice-25-3-green3` →
+`finished name=slice-25-3-green3 exit=0 seconds=40`, `All checks passed!`,
+`Success: no issues found in 752 source files`, `41 passed in 28.20s` over the six files.
+
+**Four test fixtures moved, and this is where they are named.** The shared helper
+`tests.support.sync.map_reported_account` defaults to `type="CHECKING"` — a bank account's type — and four
+calls on **PayPal** connections took that default, which the new rule refuses. They are fixtures rather than
+tests of the type, and each now names `type="WALLET"` with a sentence saying why:
+
+- `backend/tests/integration/sync/test_paypal_sync.py` — `a_mapped_connection`, the call at line 128 before
+  and 138 after: `name="PayPal balance"` and no type → `name="PayPal balance"` with `type="WALLET"`.
+- `backend/tests/integration/sync/test_paypal_failures.py` — `a_mapped_connection`, line 103 → 112: the same
+  change.
+- `backend/tests/integration/sync/test_paypal_import.py` — `a_file_connection_whose_account_is_mapped`
+  (line 99 → 108) and `a_synced_connection_whose_account_is_mapped` (line 118 → 132): the same change in both.
+
+What those files prove is unchanged — rows stored, a failure recorded, a file read — and the account they map
+is now the type the approved Edit page draws for it (`docs/mocks/phase-23-paypal/edit-paypal.html`: *PayPal
+balance → Shop PayPal / Wallet · shared · Sam*). Nothing was weakened, skipped or deleted, and no other
+caller moved: every other test in the suite maps a **bank** account, whose type is still the form's own
+answer. `test_PPL_S16`'s EUR refusal is untouched, because the currency is refused before the type.
+
+**The rule reaches nothing it should not, read over three areas.** `slice-25-3-spread` →
+`finished name=slice-25-3-spread exit=0 seconds=230`, `All checks passed!`, `516 passed in 218.68s` over
+`backend/tests/unit/sync`, `backend/tests/integration/sync` and `backend/tests/integration/accounts` — so
+`SIMPLEFIN`'s mappings, the duplicate rule, the currency refusal and phase 22's paid-through rules all still
+behave as they did.
+
+**What is not true yet, and it is the next slice's work.** The frontend still starts every mapping from
+`type: "CHECKING"` and still reads the connection's `way` and never its `service`
+(`frontend/src/features/connections/ReportedAccountsPanel.tsx`), so a member mapping a Venmo or PayPal
+balance today is refused until the type is changed by hand. That is `VNM-R02`'s and `PPL-R04`'s form half, and
+it is 25.4's — RED first, against the approved mock, before a line of it is written. The full battery
+(`scripts/check.sh`) runs at the end of 25.5, which is the phase's last slice.
+
+**The readers over the plan and the sources.** The two tests that read `PLAN.md`, the specs and the sources
+were run once more over this slice's tree: `slice-25-3-final` →
+`finished name=slice-25-3-final exit=0 seconds=30`, `All checks passed!`, `60 passed in 11.95s` — so the new
+refusal's sentence and every docstring above obey the plain-messages guards. The sentence that reports that
+run was written after it, exactly as the 25.1 note's was; the tree is otherwise unchanged by it.
+
+**Next:** slice 25.4 — the form: the *Type* drawn as the word **Wallet** with its reason for such a
+connection, and the mapping sent with `type: "WALLET"`.

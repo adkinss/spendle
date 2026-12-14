@@ -235,6 +235,102 @@ async def test_VNM_S03_the_venmo_balance_is_added_as_a_wallet_and_its_transfer_i
 
 
 @pytest.mark.anyio
+async def test_VNM_S17_a_mapping_of_another_type_is_refused_and_only_a_wallet_is_made(
+    database: TestDatabase, clock: FixedClock
+) -> None:
+    """`VNM-S17`, `VNM-R02`, `SYN-R15`: the balance is a wallet, and any other type is refused.
+
+    The type of the account a mapping makes is a fact about the service rather than the member's
+    answer (amendment 003 of 2026-12-14), so neither a form that leaves the type alone nor a client
+    that asks for another can make anything but a wallet of the balance: the refusal names the rule,
+    is about the field `type`, creates nothing, and leaves the reported account unmapped. The same
+    mapping naming `WALLET` is then the account `VNM-S03` is about, and phase 22's rules offer its
+    pair — which is the whole finding this scenario was added for.
+
+    `VNM-S03` maps `WALLET` by hand and proves the rules *given* a wallet; this test is the act's
+    own answer, which is why the two are separate scenarios rather than one.
+    """
+    with FakePayPal() as paypal:
+        app = the_two_clients(database, clock=clock, paypal=paypal)
+        async with api.signed_in(app) as (sam, sam_token):
+            connection_id = await a_venmo_connection(sam, token=sam_token)
+            listed = await sync.read_reported_accounts(sam, connection_id, token=sam_token)
+            assert listed.status_code == 200, listed.text
+            reported = sync.reported_account_id_for(listed, Currency.USD.value)
+            # `SYN-R17`: the balance is reported in the household's currency, and one in another is
+            # refused before an account is made — so the account this mapping creates is the
+            # household's own money. A new account holds no balance yet, so the currency is read
+            # where the source stated it and not off the account's own balance (`ACC-R16`).
+            assert listed.json()["accounts"][0]["currency"] == Currency.USD.value
+
+            refused = await sync.map_reported_account(
+                sam,
+                connection_id,
+                reported,
+                token=sam_token,
+                name="Alex's Venmo",
+                type="CHECKING",
+            )
+            assert refused.status_code == 422, refused.text
+            refusal = refused.json()["error"]
+            assert refusal["code"] == "reported_account_type_is_not_the_services"
+            assert refusal["field"] == "type"
+            assert "Venmo" in refusal["message"], "the refusal does not name the service"
+
+            # `VNM-S17`: nothing was created, and the decision was not made either.
+            assert await identity.count(database, "accounts") == 0, "a refused mapping made one"
+            row = await sync.reported_account_row(database, reported)
+            assert row is not None
+            assert row["state"] == "UNMAPPED", "a refused mapping decided the row"
+            assert row["spendle_account_id"] is None
+
+            # The same mapping, naming the one type the service's own balance has.
+            mapped = await sync.map_reported_account(
+                sam,
+                connection_id,
+                reported,
+                token=sam_token,
+                name="Alex's Venmo",
+                type="WALLET",
+            )
+            assert mapped.status_code == 200, mapped.text
+            wallet = str(mapped.json()["reported_account"]["spendle_account_id"])
+            accounts = await accounts_api.read_accounts(sam)
+            assert accounts.status_code == 200, accounts.text
+            by_id = {str(one["id"]): one for one in accounts.json()["accounts"]}
+            assert by_id[wallet]["type"] == "WALLET", "the balance is not a wallet account"
+
+            # `VNM-S03`, `ACC-R72`: the wallet's row is the purchase, the card's the funding.
+            card = await accounts_api.create_account(
+                sam, token=sam_token, name="Rewards Card", type="CREDIT_CARD"
+            )
+            assert card.status_code == 201, card.text
+            card_id = str(card.json()["account"]["id"])
+            purchase = await accounts_api.add_transaction(
+                database,
+                account_id=wallet,
+                amount_minor=A_PURCHASE,
+                description="Coffee Co",
+                posted_date=BOUGHT_ON,
+            )
+            funding = await accounts_api.add_transaction(
+                database,
+                account_id=card_id,
+                amount_minor=A_PURCHASE,
+                description="VENMO PAYMENT",
+                posted_date=FUNDED_ON,
+            )
+
+            offered = await accounts_api.read_paid_through_suggestions(sam)
+            assert offered.status_code == 200, offered.text
+            pairs = [
+                frozenset({one["purchase"]["id"], one["funding"]["id"]})
+                for one in offered.json()["suggestions"]
+            ]
+            assert frozenset({purchase, funding}) in pairs, offered.text
+
+
+@pytest.mark.anyio
 async def test_VNM_S04_a_sync_of_a_venmo_connection_is_refused_and_no_run_is_written(
     database: TestDatabase, clock: FixedClock
 ) -> None:

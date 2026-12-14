@@ -119,6 +119,10 @@ async def a_mapped_connection(
     Two acts come first: the connection is made (`PPL-R02`) and the validation call of `SYN-R08` is
     what reads the balances, so the reported accounts exist before anything is mapped. A connection
     made by sync is stored *unchecked* and reports nothing until that read.
+
+    The mapping names `WALLET` because that is the only type a balance at PayPal can be (`PPL-R04`
+    as restated on 2026-12-14, `SYN-R15`): the helper's own default is a bank account's type, which
+    this service's balance is not, and the act refuses it.
     """
     connection_id = await a_paypal_connection(client, token=token, name=name)
     answered = await sync.validate_connection(client, connection_id, token=token)
@@ -131,6 +135,7 @@ async def a_mapped_connection(
         sync.reported_account_id_for(listed, USD),
         token=token,
         name="PayPal balance",
+        type="WALLET",
     )
     assert mapped.status_code == 200, mapped.text
     return connection_id, str(mapped.json()["reported_account"]["spendle_account_id"])

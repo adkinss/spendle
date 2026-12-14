@@ -92,6 +92,9 @@ async def a_file_connection_whose_account_is_mapped(
 
     A connection by file makes no request, so the account it reports is written when it is made and
     is the only one it will ever report — there is nothing to validate before it can be mapped.
+    **The mapping names `WALLET`** because that is the only type a balance at PayPal can be
+    (`PPL-R04` as restated on 2026-12-14, `SYN-R15`), and the helper's own default is a bank
+    account's type.
     """
     connection_id = await a_paypal_connection_by_file(client, token=token, name=name)
     listed = await sync.read_reported_accounts(client, connection_id, token=token)
@@ -102,6 +105,7 @@ async def a_file_connection_whose_account_is_mapped(
         sync.reported_account_id_for(listed, USD),
         token=token,
         name=name,
+        type="WALLET",
     )
     assert mapped.status_code == 200, mapped.text
     return connection_id, str(mapped.json()["reported_account"]["spendle_account_id"])
@@ -110,7 +114,11 @@ async def a_file_connection_whose_account_is_mapped(
 async def a_synced_connection_whose_account_is_mapped(
     client: httpx.AsyncClient, *, token: str, name: str = "Shop PayPal"
 ) -> tuple[str, str]:
-    """A connection by sync whose USD balance is mapped, and the account it feeds (`PPL-R09`)."""
+    """A connection by sync whose USD balance is mapped, and the account it feeds (`PPL-R09`).
+
+    The mapping names `WALLET` for the same reason as the by-file helper's above: a balance at
+    PayPal is a wallet and no other type is accepted for it.
+    """
     connection_id = await a_paypal_connection(client, token=token, name=name)
     answered = await sync.validate_connection(client, connection_id, token=token)
     assert answered.status_code == 200, answered.text
@@ -121,6 +129,7 @@ async def a_synced_connection_whose_account_is_mapped(
         sync.reported_account_id_for(listed, USD),
         token=token,
         name="PayPal balance",
+        type="WALLET",
     )
     assert mapped.status_code == 200, mapped.text
     return connection_id, str(mapped.json()["reported_account"]["spendle_account_id"])

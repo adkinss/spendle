@@ -314,6 +314,36 @@ class ReportedAccountCurrencyIsNotTheHouseholds(ValidationFailed):
         self.household_currency = household_currency
 
 
+class ReportedAccountTypeIsNotTheServices(ValidationFailed):
+    """`VNM-R02`, `PPL-R04`, `SYN-R15`: a mapping that names a type the service's own account does
+    not have, refused with nothing created.
+
+    A payment service reports one account — the household's balance kept at it — and that balance
+    is a `WALLET` by `ACC-R02`'s definition, so the type is a fact about the service rather than
+    the member's answer (`the_type_the_account_of`). The sentence is the one the two approved Edit
+    pages draw for these connections (`docs/mocks/phase-24-venmo/edit-venmo.html` and
+    `docs/mocks/phase-23-paypal/edit-paypal.html`), and it says why rather than only what: a member
+    told *a wallet* and no reason would look for the field that offers another. A validation
+    failure on the field `type` rather than a conflict, because nothing is wrong with the request
+    except one field — the shape `SYN-R17`'s currency refusal follows — so a form draws the
+    sentence under its own Type field.
+
+    **The type is the one type this service's account can have and not a choice beside it**, which
+    is why the refusal takes the service rather than two words: it names the balance the member
+    keeps where they keep it, in that service's own word (`words_for`).
+    """
+
+    code = "reported_account_type_is_not_the_services"
+    field = "type"
+
+    def __init__(self, *, service: Service) -> None:
+        super().__init__(
+            f"This is the balance you keep at {words_for(service)}, and a balance at a payment"
+            " service is always a wallet. Spendle adds it as a wallet account."
+        )
+        self.service = service
+
+
 class DuplicateReportedAccount(Conflict):
     """`SYN-R19`: another connection already maps this source account, and only the first one syncs.
     Two connections of one household can report the same account at the source — two banks may use

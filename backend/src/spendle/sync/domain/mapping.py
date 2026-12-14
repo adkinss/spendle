@@ -26,7 +26,9 @@ from spendle.sync.domain.errors import (
     ReportedAccountAlreadyMapped,
     ReportedAccountCurrencyIsNotTheHouseholds,
     ReportedAccountIsNotMapped,
+    ReportedAccountTypeIsNotTheServices,
 )
+from spendle.sync.domain.services import Service, the_type_the_account_of
 
 #: `SYN-R17` with `SPD-R07`: the one currency a household keeps its money in (`IDN-R03`).
 #:
@@ -157,6 +159,28 @@ def require_no_duplicate(account: ReportedAccount, *, mapped_by_source: Mapping[
         raise DuplicateReportedAccount(
             source_account_id=account.source_account_id, mapped_by_connection_id=holder
         )
+
+
+def require_the_services_type(*, named: str, service: Service) -> str:
+    """`SYN-R15`, `VNM-R02`, `PPL-R04`: the type the account a mapping makes is created with,
+    refused unless a mapping named the one type the service's own account has.
+
+    A payment service reports one account — the household's balance kept at it — and that balance
+    is a `WALLET` by `ACC-R02`'s own definition, so its type is a fact about the service rather than
+    the member's answer (`the_type_the_account_of`). **A bank is not one of those services**: it
+    reports accounts of many kinds and only its holder knows which is which, so the named type is
+    the type, and the fact staying in one place is what keeps `SIMPLEFIN` untouched. The word is
+    read as the type it is, the way `is_the_households_currency` reads the source's currency, so
+    `wallet` names `WALLET` and nothing else passes for one. The decided type is returned rather
+    than only judged, because the account is created with it: what a client sends is a name for the
+    type, and the row holds the one spelling the rule states.
+    """
+    the_services_type = the_type_the_account_of(service)
+    if the_services_type is None:
+        return named
+    if named.strip().upper() != the_services_type:
+        raise ReportedAccountTypeIsNotTheServices(service=service)
+    return the_services_type
 
 
 def is_no_longer_reported(

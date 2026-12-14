@@ -11,8 +11,14 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from spendle.sync.domain.errors import FileConnectionCannotSync
-from spendle.sync.domain.services import Service, limit_for, the_file_act_of, words_for
+from spendle.sync.domain.errors import FileConnectionCannotSync, ReportedAccountTypeIsNotTheServices
+from spendle.sync.domain.services import (
+    Service,
+    limit_for,
+    the_file_act_of,
+    the_type_the_account_of,
+    words_for,
+)
 from spendle.sync.domain.states import (
     MEANING,
     AttemptOutcome,
@@ -103,3 +109,28 @@ def test_VNM_R14_no_sentence_of_a_venmo_connection_says_spendle_checks_anything(
         for outcome in (None, *AttemptOutcome):
             sentence = the_meaning_of(service=Service.VENMO, state=state, outcome=outcome)
             assert "checks" not in sentence, f"{state} says Spendle checks something: {sentence}"
+
+
+def test_VNM_R02_the_type_of_the_account_a_mapping_makes_is_the_services_own() -> None:
+    """`VNM-R02`, `PPL-R04`, `SYN-R15`, `ACC-R02`: the type is a fact about the service.
+
+    The account a mapping makes of a payment service's reported account is the household's
+    **balance** at that service, and a balance at a payment service is a `WALLET` by `ACC-R02`'s own
+    words — so the type is not the member's answer. The form offers no other and the act refuses one
+    that arrives anyway, on the field `type`, in the sentence the approved drawing gives for that
+    service's own page. A bank reports accounts of many kinds and only its holder knows which is
+    which, so `SIMPLEFIN` has no such fact and a member types each of its accounts themselves. The
+    two routes that hold this are `VNM-S17` and `PPL-S26`; this reads the vocabulary without them.
+    """
+    assert the_type_the_account_of(Service.VENMO) == "WALLET"
+    assert the_type_the_account_of(Service.PAYPAL) == "WALLET"
+    assert the_type_the_account_of(Service.SIMPLEFIN) is None
+
+    refusal = ReportedAccountTypeIsNotTheServices(service=Service.VENMO)
+    assert refusal.code == "reported_account_type_is_not_the_services"
+    assert refusal.field == "type"
+    assert refusal.message == (
+        "This is the balance you keep at Venmo, and a balance at a payment service is always a"
+        " wallet. Spendle adds it as a wallet account."
+    )
+    assert "PayPal" in str(ReportedAccountTypeIsNotTheServices(service=Service.PAYPAL))

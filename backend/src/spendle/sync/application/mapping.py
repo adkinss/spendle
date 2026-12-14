@@ -6,8 +6,12 @@ apply is in `domain/`; what they do is the order and the transaction — who is 
 linked account it names commit as one act (`SYN-R15`, `SPD-R26`). **The account a mapping makes is
 the accounts area's** (`ACC-R01`). It is reached through the `LinkedAccounts` port, so `ACC-R02` to
 `ACC-R05` are applied by the code that writes them and a mapping is refused in the same words as an
-account made by hand. The one word this area knows about that area is the visibility a form leaves
-alone, and it is the word `ACC-R04` names. **Nothing here appends to the audit trail.** `IDN-R51`
+account made by hand. **Two of that area's words this area names**, and both because the answer
+is not the form's to give: the visibility a form leaves alone, which is the word `ACC-R04` names,
+and the type of a service whose one reported account is the household's balance at it — a
+`WALLET`, which is a fact about the service rather than a choice (`VNM-R02`, `PPL-R04`,
+`SYN-R15`). Every other account's type is the member's answer. **Nothing here appends to the
+audit trail.** `IDN-R51`
 lists the acts the trail records, and the mapping is not among them; the trail is the identity
 area's rule, and an area adds a record where its own spec asks for one (`SYN-R12`'s disconnect), not
 wherever an act seems important.
@@ -37,6 +41,7 @@ from spendle.sync.domain.mapping import (
     require_mappable,
     require_no_duplicate,
     require_the_households_currency,
+    require_the_services_type,
     summarize,
 )
 
@@ -143,12 +148,13 @@ class ReadReportedAccounts:
 
 class MapReportedAccount:
     """`SYN-S14`, `S17`, `S18`, `SYN-R15`, `R17`, `R18`, `R19`: one mapping, and the account it
-    makes. Three refusals stand between the form and the account, and they are asked in the order a
-    member meets them: the decision the row already carries (`SYN-R18`), the currency the source
-    reported (`SYN-R17`), and the other connection that already feeds this source account
-    (`SYN-R19`). Only then is the account made — so a refused mapping is one nothing was created
-    for, which is what `SYN-S16`'s "no account is created" and `SYN-S17`'s "only one linkage exists"
-    are about.
+    makes. **Four refusals stand between the form and the account**, and they are asked in the order
+    a member meets them: the decision the row already carries (`SYN-R18`), the currency the source
+    reported (`SYN-R17`), the other connection that already feeds this source account (`SYN-R19`),
+    and the type a service whose one reported account is its own balance does not have — a balance
+    there is a wallet (`VNM-R02`, `PPL-R04`). Only then is the account made — so a refused mapping
+    is one nothing was created for, which is what `SYN-S16`'s "no account is created" and
+    `SYN-S17`'s "only one linkage exists" are about.
     """
 
     def __init__(self, *, database: Database, clock: Clock) -> None:
@@ -188,11 +194,16 @@ class MapReportedAccount:
                     viewer.household_id
                 ),
             )
+            # `SYN-R15`, `VNM-R02`, `PPL-R04`: the type, asked after the three refusals a member
+            # meets first, and taken from the rule rather than from the form: a service whose one
+            # reported account is the household's balance there has one type, and every other
+            # account's type is the form's own answer.
+            the_type = require_the_services_type(named=type, service=connection.service)
             # `SYN-R15`, `ACC-R01`: the account, and the mapping that names it, in one transaction.
             made = await repositories.linked.add(
                 id=new_id(self._clock),
                 name=name,
-                type=type,
+                type=the_type,
                 visibility=visibility,
                 owner_member_id=owner_member_id or viewer.member_id,
                 connection_id=connection.id,

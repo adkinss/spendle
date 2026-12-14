@@ -94,6 +94,9 @@ async def a_mapped_connection(
     what reads the balances, so the reported accounts exist before anything is mapped. A connection
     made by sync is stored *unchecked* and reports nothing until that read — which is why a test
     sets a failure knob *after* this helper rather than before it.
+
+    The mapping names `WALLET` because that is the only type a balance at PayPal can be (`PPL-R04`
+    as restated on 2026-12-14, `SYN-R15`), and the helper's own default is a bank account's type.
     """
     connection_id = await a_paypal_connection(client, token=token, name=name)
     answered = await sync.validate_connection(client, connection_id, token=token)
@@ -106,6 +109,7 @@ async def a_mapped_connection(
         sync.reported_account_id_for(listed, USD),
         token=token,
         name="PayPal balance",
+        type="WALLET",
     )
     assert mapped.status_code == 200, mapped.text
     return connection_id, str(mapped.json()["reported_account"]["spendle_account_id"])
