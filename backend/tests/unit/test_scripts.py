@@ -452,6 +452,12 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM", "PPL"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 545 after the user's approval of 2026-12-13,
+    # `docs/amendments/015-venmo-the-statement-file-and-the-wallet.md` (D70):
+    # `specs/015-venmo.md` (code `VNM`, 16 scenarios, `VNM-S01` to `VNM-S16`). `SYN-R06` and
+    # `SYN-R53` to `SYN-R56` are restated, the vision's child-spec table gains one row, and nothing
+    # in `OPS` or `GST` moves, so the tree gains exactly sixteen. This is the phase 24 amendment
+    # applied to the specs in slice 24.1.
     # 529 after the user's approval of 2026-12-13,
     # `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md` (D69):
     # `specs/014-paypal.md` (code `PPL`, 25 scenarios, `PPL-S01` to `PPL-S25`), `SYN-S57` and
@@ -515,7 +521,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 529, f"the specs define 529 scenarios; the checker counted {total}"
+    assert total == 545, f"the specs define 545 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 59 after the user's approval of 2026-12-12,
@@ -687,6 +693,13 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # the funding flag, the states, and the PayPal activity file. `PPL-S01` to `PPL-S25`. The
         # phase 23 slices build it; the whole battery at 23.9 names every one.
         "PPL": 25,
+        # 16 with the user's approval of 2026-12-13:
+        # `specs/015-venmo.md` (code `VNM`, D70), the Venmo service: the account statement a member
+        # downloads, how it is read, how a Venmo row and its fee are stored, and the wallet account
+        # the connection feeds. `VNM-S01` to `VNM-S16` — fifteen with the spec's first draft, and
+        # `VNM-S16` added by the review of the same day, the state sentence of a connection by file.
+        # The phase 24 slices build it; the whole battery at 24.6 names every one.
+        "VNM": 16,
     }
     assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
 

@@ -229,6 +229,7 @@ parent but never contradict it.
 | `012-getting-started.md` | `GST` | The getting-started guide: its nine steps and their order, the stored fact that decides each one, who may do it, where the card, the page and the hints are drawn, and how it is hidden |
 | `013-tags.md` | `TAG` | The tag set, its names, colours and scopes, the acts on a tag, and the rules that hold a transaction's tags to its category |
 | `014-paypal.md` | `PPL` | The PayPal service: its two ways of reading, its credential and its one address, how a sync reads PayPal, how a PayPal row and its fee are stored, and the PayPal activity file |
+| `015-venmo.md` | `VNM` | The Venmo service: the account statement a member downloads, how it is read, how a Venmo row and its fee are stored, and the wallet account the connection feeds |
 
 ---
 

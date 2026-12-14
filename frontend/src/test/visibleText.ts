@@ -36,6 +36,7 @@ export const SPEC_FAMILIES = [
   "SPD",
   "SYN",
   "TAG",
+  "VNM",
 ] as const;
 
 /**

@@ -8,7 +8,9 @@
   accounts are mapped to Spendle accounts, when a sync runs and what it fetches, how synced data is
   stored, what happens when a service fails, and the record of each run. *(Widened on 2026-12-13 by
   `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which gave the connections a
-  second service and a way of reading; the PayPal service itself is `specs/014-paypal.md`.)*
+  second service and a way of reading, and again the same day by
+  `docs/amendments/015-venmo-the-statement-file-and-the-wallet.md`, which gave them a third. The PayPal
+  service itself is `specs/014-paypal.md`, and the Venmo service is `specs/015-venmo.md`.)*
 
 ---
 
@@ -59,8 +61,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   setup token anywhere else.
 - **SYN-R06** *(restated 2026-12-13)* A household SHALL hold at most a fixed number of live connections
   **of each service** (`SYN-R53`), and a new connection beyond its own service's number SHALL be refused
-  without storing anything. The number for `SIMPLEFIN` SHALL be 5, and the number for `PAYPAL` SHALL be 5,
-  counted over its connections of both ways (`PPL-R01`). A connection whose state is
+  without storing anything. The number for `SIMPLEFIN` SHALL be 5, the number for `PAYPAL` SHALL be 5,
+  counted over its connections of both ways (`PPL-R01`), and the number for `VENMO` SHALL be 5, counted
+  over its connections, which are all of one way (`VNM-R01`). A connection whose state is
   `DISCONNECTED` SHALL NOT count. The refusal SHALL name the service and its number.
 - **SYN-R07** *(restated 2026-12-13)* A connection SHALL have: an id, the household id, a name, its
   service (`SYN-R53`), the way it reads (`SYN-R58`), its encrypted credential when it reads by sync, its
@@ -217,17 +220,18 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 
 - **SYN-R53** A connection SHALL record the **service** it was made with, set when it is made and never
   changed afterwards. The services SHALL be a fixed list that a later specification extends; in this
-  version the list SHALL be `SIMPLEFIN` and `PAYPAL` *(restated 2026-12-13)*. Every connection the
-  household held before this rule SHALL be a `SIMPLEFIN` connection. The service SHALL be part of the
-  facts every connection read answers with (`SYN-R07`).
+  version the list SHALL be `SIMPLEFIN`, `PAYPAL` and `VENMO` *(restated 2026-12-13)*. Every
+  connection the household held before this rule SHALL be a `SIMPLEFIN` connection. The service SHALL be
+  part of the facts every connection read answers with (`SYN-R07`).
 
 - **SYN-R54** The connections screen SHALL list the household's connections in one table, one row each, in
   the order the connections read answers them. A row SHALL name the connection, its service, the member
   who added it as its **Owner**, its state in words (`SYN-R31`), and the time of its last successful sync
   (`SPD-R24`). A row SHALL offer exactly three acts, each an icon that carries its words (`SPD-R37`):
-  **View**, **Edit** and the connection's own third act — **Sync now** for a connection by sync, and
-  **Import file** for a connection by file, which opens the file page of `PPL-R20` *(restated
-  2026-12-13)*. Sync now SHALL be the same act `SYN-R22` names, refused by the server in its own words. A
+  **View**, **Edit** and the connection's own third act — **Sync now** for a connection by sync, and,
+  for a connection by file, the word its own service's file has: **Import file** for PayPal and
+  **Import statement** for Venmo, which opens the file page of `PPL-R20` *(restated 2026-12-13)*. Sync
+  now SHALL be the same act `SYN-R22` names, refused by the server in its own words. A
   `DISCONNECTED` connection's third act SHALL be drawn and not available, and its words SHALL say that the
   connection is reconnected from Edit first (`SYN-R13`). The *Last synced* cell of a connection by file
   SHALL name the date of its last import and the word *file*. Above the table the
@@ -235,23 +239,26 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   accounts synced, the sync hour and the last sync.
 
 - **SYN-R55** Above the table the connections screen SHALL draw a box headed **Add connection**, which
-  holds one tile for each service of `SYN-R53`: **SimpleFIN Bridge** and **PayPal** *(restated
-  2026-12-13)*. A tile SHALL name its service in words beside its mark,
+  holds one tile for each service of `SYN-R53`: **SimpleFIN Bridge**, **PayPal** and **Venmo statement**
+  *(restated 2026-12-13)*. A tile SHALL name its service in words beside its mark,
   SHALL say how many of that service's live connections the household holds against its number
   (`SYN-R06`), and SHALL open that service's own page. The SimpleFIN page SHALL hold the claim of
   `SYN-R02` to `SYN-R08`: an optional name, the setup token, and **Connect**; a claim that succeeds SHALL
   land on the new connection's Edit page, where its accounts are chosen. The PayPal page SHALL offer the
   two ways of `PPL-R01` side by side, each with its own form: a name, a client ID and a secret, and
   **Connect** for the way by sync, and a name and **Add** for the way by file. Either SHALL land on the
-  new connection's Edit page. A refusal that names the token SHALL be drawn under the field (`IDN-S05`).
+  new connection's Edit page. The Venmo page SHALL hold a name and **Add**, and SHALL land on the new
+  connection's Edit page, where its account is chosen (`VNM-R01`). A refusal that names the token SHALL
+  be drawn under the field (`IDN-S05`).
   When the service holds its number of connections, the page SHALL say so and SHALL NOT offer the form.
 
 - **SYN-R56** Each connection SHALL have a **View** page, which SHALL show its name, service and state in
   words, its state's sentence (`SYN-R30`), when it was added and by whom, its last successful sync, its
   last attempt and its outcome (`SYN-R07`), what the source reported and the accounts the connection
   feeds, each a link to that account (`SYN-R14`, `SYN-R45`, `NAV-R17`), and its last 30 runs (`SYN-R47`,
-  `SYN-R48`). View SHALL offer **Import file** for any PayPal connection, and Sync now only for a
-  connection by sync *(restated 2026-12-13)*. Its runs SHALL name each import with its file's name. View
+  `SYN-R48`). View SHALL offer **Import file** for any PayPal connection and **Import statement** for any
+  Venmo connection, and Sync now only for a connection by sync *(restated 2026-12-13)*. Its runs SHALL
+  name each import with its file's name. View
   SHALL offer a `DISCONNECTED` connection the link *Read the accounts* to `/accounts` in place of Sync now
   (`NAV-R17`), and SHALL offer no act that removes anything.
 
