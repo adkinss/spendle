@@ -106,6 +106,15 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   SHALL be that connection's last successful sync, which is what its row's *Last synced* cell shows. Its
   rows SHALL carry origin `IMPORT` with the file's name and the importing member (`ACC-R48`).
 
+### 3.4 The state, and the words it is shown with
+
+- **VNM-R14** *(added 2026-12-13)* The sentence of a Venmo connection's state SHALL be the words of its
+  service (`SYN-R30`, `PPL-R19`), and **no sentence of a connection by file SHALL say that Spendle checks
+  anything**, because nothing is scheduled and nothing is called (`VNM-R03`): `ACTIVE` with its account
+  chosen *This connection has no problems. Import a statement from Venmo each month.*; `ACTIVE` with no
+  account yet *Select the account of this connection on Edit. Then import a statement from Venmo.*; and
+  `DISCONNECTED` the words `SYN-R30` gives it.
+
 ---
 
 ## 4. Testing this specification
@@ -180,3 +189,11 @@ changes what this specification asks for is an amendment rather than a quiet cha
 - **VNM-S15** *(R13)* GIVEN a successful import, WHEN the connection's page and its run history are read,
   THEN the run names the file, its rows carry origin `IMPORT` with the importing member's name, and the
   row's *Last synced* cell shows the import's own time.
+
+### 5.4 The state, and the words it is shown with
+
+- **VNM-S16** *(R14)* GIVEN a Venmo connection whose account is chosen, WHEN its View page is read, THEN
+  its `ACTIVE` state is shown with the sentence *This connection has no problems. Import a statement from
+  Venmo each month.* and nothing on the page says Spendle checks it; and GIVEN a Venmo connection with no
+  account yet, THEN its sentence says to select the account on Edit; and GIVEN a disconnected Venmo
+  connection, THEN its sentence is the one `SYN-R30` gives `DISCONNECTED`.

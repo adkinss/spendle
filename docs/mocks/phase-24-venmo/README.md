@@ -1,9 +1,10 @@
 # Phase 24 mocks — Venmo: import the statement you download
 
-These are the drawings of phase 24 (D70). **They await the user's review**, which is the gate before any
-UI test or UI code (`.clinerules` section 7). The words they need in `specs/` are the amendment
+These are the drawings of phase 24 (D70). **The user approved them on 2026-12-13**, which is the gate before
+any UI test or UI code (`.clinerules` section 7). The words they need in `specs/` are the amendment
 `docs/amendments/015-venmo-the-statement-file-and-the-wallet.md`, which the user approved on 2026-12-13
-and which is not applied yet. The facts behind both are in `docs/research/venmo.md`.
+and which is not applied yet — its `VNM-R14` and `VNM-S16` were added by that review. The facts behind both
+are in `docs/research/venmo.md`.
 
 Every page loads the sheets of the approved connections pages (`../phase-21-connections/change.css` and
 the sheets it builds on) and the PayPal phase's `../phase-23-paypal/change.css`, which draws the way word,
@@ -20,9 +21,9 @@ supplied; that file gave the layout and the column names, and nothing else of it
 | `connections.html` | The box with three tiles (SimpleFIN Bridge, PayPal, Venmo statement), and eight connections: two Venmo ones by file with Import statement as their third act, one of them with no import yet | `SYN-R53` to `SYN-R55`, `SYN-R06`, `VNM-R01`, `VNM-R03` |
 | `add-venmo.html` | The Venmo page: one way, a name and Add, the three steps with Venmo's own words for its statements, the count of 5, and the page when all 5 are in use | `SYN-R55`, `VNM-R01`, `VNM-R02`, `VNM-R04`, `VNM-S01`, `VNM-S02` |
 | `import-statement.html` | Import statement: the file and its month, the account the connection feeds, the columns found by the header, the two balances, the five counts, a preview with a fee row and two skipped rows, and the two refusals that store nothing | `VNM-R04` to `VNM-R12`, `VNM-S05` to `VNM-S14` |
-| `view-venmo.html` | A Venmo connection: Edit and Import statement, no Sync now; the state sentence; the last import, its month and its balance; the history of the imports | `SYN-R56`, `VNM-R02`, `VNM-R03`, `VNM-R10`, `VNM-R13`, `VNM-S15` |
+| `view-venmo.html` | A Venmo connection: Edit and Import statement, no Sync now; the state sentence; the last import, its month and its balance; the history of the imports | `SYN-R56`, `VNM-R02`, `VNM-R03`, `VNM-R10`, `VNM-R13`, `VNM-R14`, `VNM-S15`, `VNM-S16` |
 | `edit-venmo.html` | The name, the one Venmo balance added as a wallet, no credential panel, and Disconnect apart from the rest | `SYN-R57`, `VNM-R01`, `VNM-R02`, `VNM-S01`, `VNM-S03` |
-| `states.html` | An import in progress, a connection with no account yet, a household in another currency, and the report of an import with its kept balance, a rejected row, and the words for a file with no closing balance | `VNM-R03`, `VNM-R06`, `VNM-R09`, `VNM-R10`, `VNM-R12`, `VNM-S04`, `VNM-S07`, `VNM-S11`, `VNM-S12`, `VNM-S14` |
+| `states.html` | An import in progress, a connection with no account yet, a household in another currency, and the report of an import with its kept balance, a rejected row, and the words for a file with no closing balance | `VNM-R03`, `VNM-R06`, `VNM-R09`, `VNM-R10`, `VNM-R12`, `VNM-R14`, `VNM-S04`, `VNM-S07`, `VNM-S11`, `VNM-S12`, `VNM-S14`, `VNM-S16` |
 
 Each page is captured three ways by `scripts/render-mocks.sh`. `mock24-render2` → `finished
 name=mock24-render2 exit=0`, 6 pages, 18 captures, read rather than assumed.
@@ -59,9 +60,9 @@ in the 1440 by 900 PNG; the review reads them in the page itself.
    amendment's choice 2); a fee row is drawn under the row it belongs to.
 6. **View names the last import and the newest month** in place of the last sync and the schedule, and
    says *Import a statement from Venmo each month* rather than *Spendle checks … once a day*, because a
-   connection by file is never scheduled (`VNM-R03`).
-7. **A connection with no account yet is drawn Active**, with a sentence that says to choose the account
-   first. The application has no other state for a connection that is ready and not yet used.
+   connection by file is never scheduled (`VNM-R03`, `VNM-R14`).
+7. **A connection with no account yet is drawn Active**, with a sentence that says to select the account
+   first (`VNM-R14`). The application has no other state for a connection that is ready and not yet used.
 
 ## 3. The words
 
@@ -109,16 +110,23 @@ column name is a change to the check, with its own test, and is not done here.
 
 **Three words this review left, and why.** *Rows* in *22 rows*, *Import 19 rows* and *20,000 rows* counts
 the lines of a file, which is the word's one meaning. *Fee rows* is the count's label in the approved phase
-23 file page and in the built `ImportFileScreen.tsx`, so it changes with that screen or not at all. The
-state sentence *This connection has no problems. Import a statement from Venmo each month.* is new words
-for a connection by file, which `SYN-R30` does not give; it is the gap the PayPal phase left open, and it
-needs the user's approval as a word of the spec before 24.5 draws it.
+23 file page and in the built `ImportFileScreen.tsx`, so it changes with that screen or not at all.
+
+**The state sentence was the one thing that needed the user's word, and it was given.** *This connection
+has no problems. Import a statement from Venmo each month.* is new words for a connection by file, which
+`SYN-R30` does not give — the same gap the PayPal phase left open. The user approved it on 2026-12-13 as
+**`VNM-R14`**, with **`VNM-S16`**, and the rule covers both `ACTIVE` sentences these pages draw (the one
+above, and *Select the account of this connection on Edit. Then import a statement from Venmo.* on
+`states.html`) and keeps `SYN-R30`'s words for `DISCONNECTED`. **The same gap is still open for PayPal:**
+`PPL-R19` keeps `SYN-R30`'s `ACTIVE` words with *PayPal* for *the bank*, so
+`../phase-23-paypal/view-paypal.html` still tells a connection by file that *Spendle checks PayPal once a
+day*. The amendment's section 5 records it as open and not this phase's to fix.
 
 **The registry the folder joins.** `backend/tests/unit/test_plain_messages.py`'s `DRAWN_MOCKS` gains
 `phase-24-venmo`, so every page is read for a rule number in its visible text; the rule numbers stand in
 comments.
 
-## 4. The slices this phase lands in, once approved
+## 4. The slices this phase lands in, approved on 2026-12-13
 
 The amendment's section 10: 24.1 the specs and the pins; 24.2 the `VENMO` service and its wallet account;
 24.3 the statement reader; 24.4 Import statement; 24.5 the pages; 24.6 the runbook and the whole gate.

@@ -3364,7 +3364,7 @@ of slices 24.1 to 24.5 is `scripts/check.sh --no-specs`:** `VNM`'s scenarios hav
 `scripts/check.sh` with no flag, which requires every spec, including `VNM`, to be covered.
 
 - [ ] **24.0 The research, the amendment and the mocks. The research, the amendment and the spec approved
-  by the user on 2026-12-13; the six pages drawn the same day and awaiting their own review.**
+  by the user on 2026-12-13, and the six pages drawn and approved the same day.**
   `docs/research/venmo.md` from Venmo's own help centre and legal pages, **plus a real statement the user
   downloaded** — the first service whose file is read from the household's own download rather than from
   a provider's reference, because Venmo documents the statement's format and never one column name. The
@@ -3373,8 +3373,8 @@ of slices 24.1 to 24.5 is `scripts/check.sh --no-specs`:** `VNM`'s scenarios hav
   as ISO 8601 with no zone, `- $48.00` as the money form, `Complete` as the status word, `Payment` as
   the type word, the fee as a column rather than a row, and the funding source named. Seven facts stay
   open until the household reads a month with a received payment, a transfer, a refund and a purchase,
-  and they are section 5 of that note. The amendment and `specs/015-venmo.md` (`VNM`, 13 requirements and
-  15 scenarios) are written with it. The six pages of `docs/mocks/phase-24-venmo/` and their `README.md`:
+  and they are section 5 of that note. The amendment and `specs/015-venmo.md` (`VNM`, 14 requirements and
+  16 scenarios) are written with it. The six pages of `docs/mocks/phase-24-venmo/` and their `README.md`:
   `mock24-render3` → `finished name=mock24-render3 exit=0`, 18 captures, read rather than assumed, two
   faults of the first render fixed (README section 1). `DRAWN_MOCKS` gains `phase-24-venmo`. **The
   review of 2026-12-13 sent back two things, both fixed:** the file and the account of
@@ -3382,17 +3382,23 @@ of slices 24.1 to 24.5 is `scripts/check.sh --no-specs`:** `VNM`'s scenarios hav
   (`.filters--top`, `.field__value--on-band`; `mock24-render6` → `exit=0`, titles at y 338); and every
   sentence of the six pages was read against ASD-STE100 by hand, because the check reads only four of its
   rules: 32 sentences were rewritten, after the 3 the check found (README section 3). `mock24-ste3` → `1 problem`, *Ending Balance*, Venmo's
-  own column name, so the folder is still not pointed at the gate's style check. The View page's new state
-  sentence for a connection by file needs approving as a word of the spec before 24.5. **The real statement's own values were taken out of the research, the spec, the
+  own column name, so the folder is still not pointed at the gate's style check. **The one word that needed
+  the user's own say was given the same day:** the View page's state sentence for a connection by file is
+  `VNM-R14`, with `VNM-S16`, so `specs/015-venmo.md` is 14 requirements and 16 scenarios and the pin 24.1
+  moves is **529 → 545**. That rule covers both `ACTIVE` sentences the pages draw (the connection with its
+  account, and the one with no account yet, on `states.html`) and keeps `SYN-R30`'s words for
+  `DISCONNECTED`. The same gap stays open for PayPal and is recorded as open, not fixed: `PPL-R19` keeps
+  `SYN-R30`'s `ACTIVE` words, so `../phase-23-paypal/view-paypal.html` still tells a connection by file that
+  *Spendle checks PayPal once a day* (the 015 amendment, section 5). **The real statement's own values were taken out of the research, the spec, the
   amendment and this plan** — a first draft quoted the row's real amount, date and note; each is now an
   invented value in the file's format, and the research says so. **Two pins are red until 24.1, and it is
   this slice's doing:** `specs/015-venmo.md` was written in 24.0, where phase 23 wrote its spec in 23.1,
-  so the scenario count reads 544 against its pin of 529 (`pp24-specs2`: `1 failed, 43 passed`), and the
+  so the scenario count reads 545 against its pin of 529 (`pp24-specs2`: `1 failed, 43 passed`), and the
   screens guard reads a new family `VNM` that `frontend/src/test/visibleText.ts` does not list
   (`mock24-guards2`: `All checks passed!`, `Success: no issues found in 742 source files`, `1 failed, 15
   passed`, `AssertionError: ['VNM']`). Both are what 24.1 moves, with the amendment it applies.
 - [ ] **24.1 The amendment applied to `000`, `003`, `009`, `012` and the new `015`, and the scenario pins
-  moved (529 → 529 + `VNM`'s scenarios).**
+  moved (529 → 545).**
 - [ ] **24.2 The `VENMO` service: the tile, the word, the limit of 5, the way by file only, and the
   connection's one reported account — the Venmo balance, in the household's currency, typed `WALLET`
   (`SYN-R53` to `SYN-R58`, `VNM-R01`, `R02`).**

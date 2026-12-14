@@ -4,8 +4,9 @@
 mocks of `docs/mocks/phase-24-venmo/` are reviewed on their own, and 24.1 applies this text. This is the
 amendment of
 `specs/000-vision.md` and `specs/003-simplefin.md` for phase 24 of `PLAN.md`, and it adds
-`specs/015-venmo.md` (code `VNM`, 13 requirements, 15 scenarios). It restates `SYN-R06` and `SYN-R53` to
-`SYN-R56`, changes no `OPS`, `ACC` or `GST` requirement, and moves the scenario pins by `VNM`'s fifteen.
+`specs/015-venmo.md` (code `VNM`, 14 requirements, 16 scenarios, the fourteenth and its scenario added by
+the review of 2026-12-13 — section 4.4). It restates `SYN-R06` and `SYN-R53` to `SYN-R56`, changes no
+`OPS`, `ACC` or `GST` requirement, and moves the scenario pins by `VNM`'s sixteen.
 Nothing is applied, and no test or code is written, until the user approves this draft and the mocks of
 `docs/mocks/phase-24-venmo/`.
 
@@ -73,7 +74,7 @@ reader and the words, and the ending balance becomes the import's snapshot (`SYN
 
 ## 4. The new child specification, `specs/015-venmo.md` (code `VNM`)
 
-Thirteen requirements in three groups, each with at least one of the fifteen scenarios:
+Fourteen requirements in four groups, each with at least one of the sixteen scenarios:
 
 ### 4.1 Making a Venmo connection
 
@@ -113,6 +114,14 @@ Thirteen requirements in three groups, each with at least one of the fifteen sce
 - **`VNM-R13`** the import recorded as a run of its connection and as its last successful sync, with the
   rows carrying origin `IMPORT` and the file's name.
 
+### 4.4 The state, and the words it is shown with
+
+- **`VNM-R14`** *(added by the review of 2026-12-13)* a Venmo connection's state sentence, in its service's
+  words (`SYN-R30`, `PPL-R19`): `ACTIVE` *This connection has no problems. Import a statement from Venmo
+  each month.*, and, with no account chosen yet, *Select the account of this connection on Edit. Then
+  import a statement from Venmo.* A connection by file is never told that Spendle checks it (`VNM-R03`),
+  because nothing is scheduled and nothing is called.
+
 ---
 
 ## 5. The connections, `specs/003-simplefin.md`
@@ -129,6 +138,13 @@ Thirteen requirements in three groups, each with at least one of the fifteen sce
   file* for a PayPal one.
 - **`SYN-R57` unchanged**: a connection by file already offers no credential panel, and a Venmo
   connection has no other way.
+- **`SYN-R30` does not move**: it already asks for a state's meaning *in the words of the connection's
+  service*, and `PPL-R19` is that rule's PayPal instance. `VNM-R14` is its Venmo instance, so the sentence
+  is written in `015` and the parent rule is untouched. **One thing this leaves open, said plainly:**
+  `PPL-R19` keeps `SYN-R30`'s `ACTIVE` words with *PayPal* where they say *the bank*, so a PayPal
+  connection **by file** is still told that *Spendle checks PayPal once a day*, and phase 23's drawing
+  shows it. Fixing that is a change to `014` and to `docs/mocks/phase-23-paypal/`, and it is not this
+  phase's to make.
 
 ---
 
@@ -194,8 +210,8 @@ shape a real statement has.
   that turn a statement row into a transaction, and the import the file page already runs.
 - **Frontend**: the tile, the Venmo page, the third act's word, and the pages phase 21's drawing already
   shows.
-- **Tests**: `VNM`'s fifteen scenarios, named by tests; `backend/tests/unit/test_scripts.py`'s pins
-  (529 → 544 scenarios, and the per-code map gains `VNM` 15); and the mock guards for the new folder.
+- **Tests**: `VNM`'s sixteen scenarios, named by tests; `backend/tests/unit/test_scripts.py`'s pins
+  (529 → 545 scenarios, and the per-code map gains `VNM` 16); and the mock guards for the new folder.
 - **Docs**: `docs/research/venmo.md` (already written), this amendment, `docs/operations.md` section 13,
   and `PLAN.md`.
 
