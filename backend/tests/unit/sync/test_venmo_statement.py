@@ -39,8 +39,10 @@ from spendle.sync.domain.statement import (
     StatementRow,
     check_the_households_currency,
     map_the_statement,
+    the_closing_balance_of,
     the_columns_found,
     the_header_of,
+    the_month_of,
 )
 from tests.support.venmo import (
     THE_BEGINNING_BALANCE,
@@ -665,6 +667,84 @@ def test_a_fixture_states_its_columns_in_the_real_statements_own_order() -> None
     assert header[1] == "ID"
     assert header[8] == "Amount (total)"
     assert header[-1] == "Disclaimer"
+
+
+# --- the month, and the balance an import leaves (`VNM-R10`) ------------------------------------
+
+
+def the_mapped_of(
+    *rows: dict[str, str],
+    beginning: str | None = THE_BEGINNING_BALANCE,
+    ending: str | None = THE_ENDING_BALANCE,
+) -> MappedStatement:
+    """A statement written around these rows, read by the reader and mapped (`VNM-R04` to `R10`)."""
+    from spendle.sync.adapters.statement_file import StatementFiles
+
+    content = a_statement_of(*rows, beginning=beginning, ending=ending)
+    return map_the_statement(StatementFiles().read(content))
+
+
+def test_VNM_R10_the_month_of_a_statement_is_the_month_its_rows_state() -> None:
+    """`VNM-R10`: the calendar month a statement covers, read from the newest date its rows state.
+
+    A statement states no date beside its balances — the two balance records name no id, no date and
+    no type — so the month a statement is *of* is the month its own activity falls in, and the day
+    its closing balance is dated by is that month's last day. The fixture's newest row is 28
+    October, so the statement is October's and its closing balance belongs to the 31st, which is
+    what the approved page draws as *Balance on 31 Oct 2026* (`docs/mocks/phase-24-venmo/`).
+    """
+    month = the_month_of(the_mapped())
+
+    assert month is not None
+    assert month.first_day == date(2026, 10, 1)
+    assert month.last_day == date(2026, 10, 31)
+
+
+def test_VNM_R10_the_month_is_read_from_the_newest_date_the_file_states() -> None:
+    """`VNM-R10`: a pending row states a date, and a row refused for one states none.
+
+    The month is the file's own fact rather than a fact about the rows Spendle will store: a
+    statement whose newest row is pending is still that month's. A file whose only dated record is
+    the one refused for its date states no month at all, and a February statement is dated by
+    February's own last day — the calendar's, leap year and all.
+    """
+    november = the_month_of(the_mapped_of(a_row(stamp="2026-11-03T09:00:00")))
+    february = the_month_of(the_mapped_of(a_row(stamp="2028-02-14T09:00:00")))
+    refused_for_its_date = the_month_of(the_mapped_of(a_row(stamp="10/14/2026")))
+
+    assert november is not None
+    assert november.last_day == date(2026, 11, 30)
+    assert february is not None
+    assert february.last_day == date(2028, 2, 29)
+    assert refused_for_its_date is None, "a row whose date cannot be read states no month"
+
+
+def test_VNM_R10_the_closing_balance_is_the_snapshot_the_month_dates() -> None:
+    """`VNM-R10`, `SYN-R39`, `VNM-S12`: the ending balance, as the balance an import stores.
+
+    The balance the snapshot carries is the file's own closing one and the day it is dated by is the
+    month's last day, because the file states no date beside it: the account's balance history is
+    then a month at a time, and a second import of the same month writes the same day again rather
+    than a second snapshot beside it (`ACC-R14`).
+    """
+    closing = the_closing_balance_of(the_mapped())
+
+    assert closing is not None
+    assert closing.amount == Money(8615)
+    assert closing.balance_date == date(2026, 10, 31)
+
+
+def test_VNM_R10_a_file_with_no_readable_closing_balance_leaves_no_snapshot() -> None:
+    """`VNM-R10`, `VNM-S12`: the three files that store no snapshot, and none of them is a refusal.
+
+    A file that states no closing balance, and a file whose closing balance is not an amount: the
+    rows import, no snapshot is written, and the report says so. A file that states a closing
+    balance but no dated row has no month to date a snapshot by, so it is the third: Spendle
+    invents no day for a balance rather than filing it under one (`SYN-R39`).
+    """
+    assert the_closing_balance_of(the_mapped_of(a_row(), ending=None)) is None
+    assert the_closing_balance_of(the_mapped_of(a_row(), ending="not an amount")) is None
+    assert the_closing_balance_of(the_mapped_of(a_row(stamp="10/14/2026"))) is None
 
 
 def test_the_sentences_of_a_skip_are_the_approved_pages_own() -> None:

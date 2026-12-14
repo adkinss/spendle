@@ -112,6 +112,24 @@ class SqlHouseholds:
             raise HouseholdNotFound()
         return str(row[0])
 
+    async def currency_of(self, household_id: str) -> str:
+        """`VNM-R09`, `SPD-R07`: one household's own currency, which a statement has to be in.
+
+        The sibling of `time_zone_of`, and a read of one column for the same reason: a statement
+        carries no currency at all — Venmo writes one in US dollars and nothing else — so the only
+        place the household's money is written down is its own row. Setup offers no choice of
+        another (`IDN-R03`), so this answers `USD` for every household a route can make; it is read
+        from the row rather than answered from the constant, because the rule is about the
+        household's money rather than about what this version happens to offer.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.households.c.currency).where(tables.households.c.id == household_id)
+        )
+        row = found.first()
+        if row is None:
+            raise HouseholdNotFound()
+        return str(row[0])
+
     async def sync_hour_of(self, household_id: str) -> int:
         """`SYN-R21`: one household's own sync hour, which the day's job runs at.
 

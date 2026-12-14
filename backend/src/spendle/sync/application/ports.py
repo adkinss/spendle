@@ -641,6 +641,17 @@ class Households(Protocol):
         """
         ...
 
+    async def currency_of(self, household_id: str) -> str:
+        """`VNM-R09`, `SPD-R07`: the one currency the household's money is in.
+
+        Read by the import of a statement, which carries no currency of its own: Venmo writes one in
+        US dollars and nothing else, so a household whose money is in anything else is refused the
+        file with its own currency named (`check_the_households_currency`). Setup offers no choice
+        of currency (`IDN-R03`), and this is the row's own value rather than the constant, so a
+        household whose money is not the one this version offers is a fact a reader can still see.
+        """
+        ...
+
 
 @runtime_checkable
 class AuditTrail(Protocol):

@@ -13,7 +13,8 @@ preview and the import that follows it cannot read one statement two ways.
 around the activity in records that name no id, no date and no type (`VNM-R10`), so a record is a
 statement row when it carries an `ID` or a `Datetime` — and the two balances are read beside the
 rows rather than as any of them: the ending one is what an import stores as the mapped account's
-snapshot.
+snapshot. Because the file dates neither balance, the day that snapshot is dated by is the last day
+of the month the statement's own rows state (`the_month_of`).
 
 **The date is the file's own day, and the zone the file writes in is not assumed.** `Datetime` is a
 local value with no offset, so its own calendar date is the row's date: moving it by a zone the
@@ -32,6 +33,7 @@ among the rows Spendle refused.
 
 from __future__ import annotations
 
+import calendar
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -300,6 +302,60 @@ def check_the_households_currency(currency: str) -> str:
     if currency.strip().upper() != THE_STATEMENTS_CURRENCY.value:
         raise StatementIsNotInTheHouseholdsCurrency(household_currency=currency)
     return THE_STATEMENTS_CURRENCY.value
+
+
+@dataclass(frozen=True)
+class TheMonthOfAStatement:
+    """`VNM-R10`: the calendar month a statement covers, as its own first day and its last."""
+
+    first_day: date
+    last_day: date
+
+
+@dataclass(frozen=True)
+class TheClosingBalance:
+    """`VNM-R10`, `SYN-R39`: a statement's closing balance, and the day the snapshot is dated by."""
+
+    amount: Money
+    balance_date: date
+
+
+def the_month_of(mapped: MappedStatement) -> TheMonthOfAStatement | None:
+    """`VNM-R10`: the month a statement covers, read from the newest date its own rows state.
+
+    The file states no date beside its two balances — the balance records name no id, no date and no
+    type — so the month a statement is *of* is the month its activity falls in, and the day its
+    closing balance is dated by is that month's last day, which is what the approved page draws as
+    *Balance on 31 Oct 2026* (`docs/mocks/phase-24-venmo/`). Every record that states a date counts,
+    whether it will be stored or not: a row Venmo did not complete still says which month the
+    statement is of, and a row whose date cannot be read says nothing. A file whose only records are
+    undated has no month, which is nothing rather than a guess.
+    """
+    stated = [row.posted_date for row in mapped.rows if row.posted_date is not None]
+    if not stated:
+        return None
+    first_day = max(stated).replace(day=1)
+    return TheMonthOfAStatement(first_day=first_day, last_day=_the_last_day_of(first_day))
+
+
+def the_closing_balance_of(mapped: MappedStatement) -> TheClosingBalance | None:
+    """`VNM-R10`, `SYN-R39`: the ending balance as the account's snapshot, or nothing at all.
+
+    Nothing is the answer in each of the three cases the rule leaves: a file that states no closing
+    balance, a file whose closing balance is not an amount, and a file that states one but states no
+    dated row — a snapshot carries the day its balance is *for* (`SYN-R39`), and a day Spendle
+    invented would file the balance under a month the file never named. None of the three is a
+    refusal: the rows import either way, and the report says no balance was kept.
+    """
+    month = the_month_of(mapped)
+    if mapped.ending_balance is None or month is None:
+        return None
+    return TheClosingBalance(amount=mapped.ending_balance, balance_date=month.last_day)
+
+
+def _the_last_day_of(month: date) -> date:
+    """`VNM-R10`: the last day of the month `month` falls in, which is the calendar's own."""
+    return month.replace(day=calendar.monthrange(month.year, month.month)[1])
 
 
 def _the_index_of_the_header(file: StatementFile) -> int | None:

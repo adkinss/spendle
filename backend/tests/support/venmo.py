@@ -69,6 +69,81 @@ async def a_venmo_connection(
     return str(made.json()["connection"]["id"])
 
 
+#: `VNM-R12`: **Import statement** on one connection, and the same statement read to be checked.
+CONNECTIONS_PATH = "/api/connections"
+#: `VNM-R02`, `VNM-R12`: the currency the Venmo balance is reported in, which is the household's.
+USD = "USD"
+
+
+def connection_import_path(connection_id: str) -> str:
+    """`VNM-R12`: **Import statement** on one connection, which is where a statement is stored."""
+    return f"{CONNECTIONS_PATH}/{connection_id}/import"
+
+
+def connection_import_preview_path(connection_id: str) -> str:
+    """`VNM-R12`, `ACC-R41`: the same statement, read once to be checked, storing nothing."""
+    return f"{connection_import_path(connection_id)}/preview"
+
+
+async def a_venmo_connection_whose_account_is_mapped(
+    client: httpx.AsyncClient, *, token: str | None, name: str = "Alex's Venmo"
+) -> tuple[str, str]:
+    """`VNM-R02`, `VNM-R12`: a Venmo connection whose one reported account is mapped, and it.
+
+    The account is the money the holder keeps at Venmo, and mapping it is the Owner's own decision
+    on Edit (`SYN-R15`) — which is what a statement's rows go to and what its closing balance is
+    stored against (`VNM-R10`, `PPL-R20`). It is mapped as a wallet, which is the type the approved
+    Edit page draws and what phase 22's rules pair a transfer with a bank's row by (`ACC-R72`).
+    """
+    from tests.support import sync
+
+    connection_id = await a_venmo_connection(client, token=token, name=name)
+    listed = await sync.read_reported_accounts(client, connection_id, token=token)
+    assert listed.status_code == 200, listed.text
+    mapped = await sync.map_reported_account(
+        client,
+        connection_id,
+        sync.reported_account_id_for(listed, USD),
+        token=token,
+        name=name,
+        type="WALLET",
+    )
+    assert mapped.status_code == 200, mapped.text
+    return connection_id, str(mapped.json()["reported_account"]["spendle_account_id"])
+
+
+async def preview_a_statement(
+    client: httpx.AsyncClient,
+    connection_id: str,
+    *,
+    token: str | None,
+    content: bytes,
+    file_name: str = "Statement_October_2026.CSV",
+) -> httpx.Response:
+    """`POST /api/connections/{id}/import/preview`: the statement's first rows and its counts."""
+    return await client.post(
+        connection_import_preview_path(connection_id),
+        files={"file": (file_name, content, "text/csv")},
+        headers=api.headers(token),
+    )
+
+
+async def import_a_statement(
+    client: httpx.AsyncClient,
+    connection_id: str,
+    *,
+    token: str | None,
+    content: bytes,
+    file_name: str = "Statement_October_2026.CSV",
+) -> httpx.Response:
+    """`POST /api/connections/{id}/import`: the statement is stored, and the report answers."""
+    return await client.post(
+        connection_import_path(connection_id),
+        files={"file": (file_name, content, "text/csv")},
+        headers=api.headers(token),
+    )
+
+
 #: `VNM-R04`, `VNM-R05`: the statements the tests import, written to the shape a real one has
 #: (`docs/research/venmo.md` section 3) with every value invented.
 STATEMENTS = Path(__file__).parent / "venmo_statements"

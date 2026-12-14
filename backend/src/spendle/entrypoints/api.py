@@ -324,6 +324,7 @@ from spendle.sync.adapters.insights import LastSyncForTheInsights
 from spendle.sync.adapters.paypal import PayPalProvider
 from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.adapters.simplefin import SimpleFinProvider
+from spendle.sync.adapters.statement_file import StatementFiles as TheStatementFiles
 from spendle.sync.api.connections import connections_router
 from spendle.sync.api.importing import imports_router as paypal_imports_router
 from spendle.sync.api.reported import reported_accounts_router
@@ -336,7 +337,7 @@ from spendle.sync.application.connections import (
     ValidateConnection,
 )
 from spendle.sync.application.history import ReadRuns
-from spendle.sync.application.importing import ImportPayPalActivity, PreviewPayPalActivity
+from spendle.sync.application.importing import ImportAFile, PreviewAFile, TheReadings
 from spendle.sync.application.mapping import (
     IgnoreReportedAccount,
     MapReportedAccount,
@@ -924,18 +925,25 @@ def build(
                 ignore_reported_account=IgnoreReportedAccount(database=sync_database, clock=clock),
                 unmap_reported_account=UnmapReportedAccount(database=sync_database, clock=clock),
             ),
-            # `PPL-R20` to `PPL-R23`: a PayPal activity file, read to be checked and then stored.
-            # The file reader is the sync area's own adapter, built once here as the accounts area's
-            # is, and the engine a stored row's figures are recomputed by is the one an import
-            # already asks for (`INS-R09`).
+            # `PPL-R20` to `PPL-R23` and `VNM-R10` to `VNM-R13`: a member's file, read to be checked
+            # and then stored. **One act serves both services**, because the file path is one path:
+            # the two readers are built here as the accounts area's own is, and which of them reads
+            # a file is the connection's own service's business (`TheReadings`). The engine a stored
+            # row's figures are recomputed by is the one an import already asks for (`INS-R09`).
             paypal_imports_router(
                 viewer_for=viewer_for,
-                preview_activity=PreviewPayPalActivity(
-                    database=sync_database, files=TheActivityFiles(), clock=clock
-                ),
-                import_activity=ImportPayPalActivity(
+                preview_a_file=PreviewAFile(
                     database=sync_database,
-                    files=TheActivityFiles(),
+                    readings=TheReadings(
+                        activities=TheActivityFiles(), statements=TheStatementFiles()
+                    ),
+                    clock=clock,
+                ),
+                import_a_file=ImportAFile(
+                    database=sync_database,
+                    readings=TheReadings(
+                        activities=TheActivityFiles(), statements=TheStatementFiles()
+                    ),
                     clock=clock,
                     insights=after_an_import,
                 ),

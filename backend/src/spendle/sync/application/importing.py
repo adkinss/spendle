@@ -1,10 +1,13 @@
-"""Importing a PayPal activity file: the preview a member checks, and the import that stores it.
+"""Importing a file a member holds: the preview a member checks, and the import that stores it.
 
-`PPL-R20` to `PPL-R23`, and the shape is the accounts area's own import one area over: a file is
-read whole and mapped before anything is written, the preview counts what it would do, the import
-stores it in one transaction (`ACC-R45`) and answers the report `ACC-R47` ends with, and the run it
-records is written inside that same transaction (`SYN-R47`, `PPL-R23`). What a file's rows *are* is
-`sync.domain.activity`'s; what is here is the order of the acts and the facts a member reads.
+`PPL-R20` to `PPL-R23` for PayPal's activity file and `VNM-R10` to `VNM-R13` for Venmo's statement,
+and the shape is the accounts area's own import one area over: a file is read whole and mapped
+before anything is written, the preview counts what it would do, the import stores it in one
+transaction (`ACC-R45`) and answers the report `ACC-R47` ends with, and the run it records is
+written inside that same transaction (`SYN-R47`). **One address and one act serve both services**,
+because the file path is one path: which reader and which rules read a file is the *connection's own
+service's* business (`the_reading_of`), so a page that says *Import file* or *Import statement*
+posts to the same place and the server reads the file that service writes.
 
 **The account is the connection's own, and it is chosen on Edit.** `PPL-R20` puts a file's rows on
 the account the connection's household-currency balance is mapped to, so a connection with nothing
@@ -16,6 +19,10 @@ every row a file comes to — the row and its fee row, `PPL-R14` — and both th
 count and store *those*, so what a preview promises is what the import writes. That promise is the
 whole point of `ACC-R45`'s all-or-nothing rule made visible before it is applied.
 
+**A Venmo statement is US dollars and nothing else** (`VNM-R09`): the household's own currency is
+read before a row of the file is, so a household whose money is in another currency is refused with
+its own currency named rather than having every amount of the statement read as dollars it is not.
+
 **The run is begun and finished in the import's own transaction.** A sync begins its run before it
 calls the bank, because the call is long and a second sync must meet the unfinished row (`SYN-R27`);
 an import reads a file that is already in memory, so there is no window for a second act to meet,
@@ -23,6 +30,15 @@ and a run that failed half-way could never be finished — the row a later sync 
 by (`SyncAlreadyRunning`) would be one nothing could clear. The schema's own rule still holds: one
 run per connection at a time, so an import asked for while a sync of the same connection runs is
 refused in the same words a second sync is.
+
+**A file refused whole leaves a failed run** (`SYN-R47`'s `FAILED`, `VNM-R13`). The refusal's own
+transaction stores nothing at all (`ACC-R45`), and the run is written after that transaction has
+rolled back, in one of its own: a member who hands Spendle a file that is not text, cannot be read
+to its end, has no column a statement needs, is over the limits or is not in the household's
+currency reads *that* in the connection's history — with no counts and the refusal's own sentence —
+rather than finding the attempt missing from it. A connection with no mapped account is deliberately
+not this case: nothing of the file is read at all, and the refusal is the Owner's decision to make
+(`PPL-R20`).
 """
 
 from __future__ import annotations
@@ -33,6 +49,7 @@ from datetime import date, datetime
 from enum import StrEnum
 
 from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.errors import SpendleError
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
@@ -42,13 +59,11 @@ from spendle.sync.application.ports import (
     Database,
     Repositories,
     RowIdentity,
+    StatementFiles,
     TheInsightsRun,
 )
-from spendle.sync.domain import mapping
+from spendle.sync.domain import activity, mapping, paypal, statement
 from spendle.sync.domain.activity import (
-    ALREADY_IN_SPENDLE,
-    NOT_COMPLETED,
-    ActivityFile,
     FileRow,
     MappedFile,
     Rejection,
@@ -59,13 +74,61 @@ from spendle.sync.domain.activity import (
     the_rows_to_show,
 )
 from spendle.sync.domain.connections import Connection, require_an_owner
-from spendle.sync.domain.errors import NoAccountChosenForTheImport
+from spendle.sync.domain.errors import (
+    ActivityFileCannotBeRead,
+    ActivityFileHasNoColumns,
+    ActivityFileIsNotText,
+    ActivityFileIsTooLarge,
+    NoAccountChosenForTheImport,
+    StatementFileCannotBeRead,
+    StatementFileHasNoColumns,
+    StatementFileIsNotText,
+    StatementIsNotInTheHouseholdsCurrency,
+    TooManyActivityRows,
+)
 from spendle.sync.domain.runs import RunCounts, RunInProgress, SyncRun
+from spendle.sync.domain.services import Service
+from spendle.sync.domain.statement import (
+    MappedStatement,
+    StatementRow,
+    TheClosingBalance,
+    TheMonthOfAStatement,
+    check_the_households_currency,
+    map_the_statement,
+    the_closing_balance_of,
+    the_month_of,
+)
 from spendle.sync.domain.states import AttemptOutcome, ConnectionState
 from spendle.sync.domain.storing import (
     SyncedTransaction,
     an_imported_transaction,
     the_fee_row_of_an_import,
+)
+
+#: `ACC-R41`, `ACC-R47`: a row either service's file comes to, in the file's own order.
+type ARowOfAFile = FileRow | StatementRow
+#: `ACC-R47`: a row either service's own rules refused, with the line and the reason a report names.
+type ARefusal = Rejection | statement.Rejection
+#: `PPL-R22`, `VNM-R04`: a file either service's rules mapped, in the one shape both acts read.
+type AMappedFile = MappedFile | MappedStatement
+#: `ACC-R45`, `VNM-R12`: the refusals that mean the member's own file cannot be imported, which are
+#: the ones that leave a failed run. The nine are named rather than caught by their base class,
+#: because what a failed run is *for* is the member's own file: a refusal of anything else — a
+#: connection that is gone, a run already in progress — is not a fact about a file, and recording it
+#: as one would say the member handed Spendle a bad file. Each service's whole-file refusals are
+#: here; each service's *row* refusals are deliberately not, because a row that cannot be read is
+#: counted in the report and the rest of the file still imports (`ACC-R43`). A tuple rather than a
+#: union, because this is what an `except` clause catches.
+A_REFUSED_FILE: tuple[type[SpendleError], ...] = (
+    ActivityFileIsNotText,
+    ActivityFileCannotBeRead,
+    ActivityFileHasNoColumns,
+    ActivityFileIsTooLarge,
+    TooManyActivityRows,
+    StatementFileIsNotText,
+    StatementFileCannotBeRead,
+    StatementFileHasNoColumns,
+    StatementIsNotInTheHouseholdsCurrency,
 )
 
 
@@ -118,14 +181,18 @@ class PreviewRow:
 
 
 @dataclass(frozen=True)
-class PreviewedActivity:
+class PreviewedFile:
     """`PPL-R20`, `ACC-R41`: what a file would do, before anything is stored.
 
-    The five counts are the approved page's own, in its own order: the rows to add, the fee rows
-    beside them, the rows Spendle already holds, the rows PayPal has not completed, and the rows
-    that
-    could not be read. `will_be_stored` is the number the import will store — the figure `ACC-R45`'s
-    all-or-nothing promise is made visible by before it is applied.
+    The five counts are the approved pages' own, in their own order: the rows to add, the fee rows
+    beside them, the rows Spendle already holds, the rows the file's own service has not completed,
+    and the rows that could not be read. `will_be_stored` is the number the import will store — the
+    figure `ACC-R45`'s all-or-nothing promise is made visible by before it is applied.
+
+    `statement_month`, `beginning_balance` and `snapshot` are `VNM-R10`'s own facts, and all three
+    are nothing for a PayPal file, which states no balance at all: the approved statement page draws
+    the month and the two balances the file states around its activity, and what the import will
+    store of them is the **closing** one, as the mapped account's snapshot.
     """
 
     file_name: str
@@ -138,8 +205,11 @@ class PreviewedActivity:
     fee_rows: int
     duplicates: int
     not_completed: int
-    rejected: tuple[Rejection, ...]
+    rejected: tuple[ARefusal, ...]
     will_be_stored: int
+    statement_month: TheMonthOfAStatement | None = None
+    beginning_balance: Money | None = None
+    snapshot: TheClosingBalance | None = None
 
 
 @dataclass(frozen=True)
@@ -157,7 +227,7 @@ class DuplicateRow:
 
 
 @dataclass(frozen=True)
-class ImportedActivity:
+class ImportedFile:
     """`PPL-R20`, `ACC-R47`: what an import did, line by line, and the run it recorded."""
 
     file_name: str
@@ -170,8 +240,13 @@ class ImportedActivity:
     fee_rows: int
     duplicates: tuple[DuplicateRow, ...]
     not_completed: int
-    rejected: tuple[Rejection, ...]
+    rejected: tuple[ARefusal, ...]
     run: SyncRun
+    #: `VNM-R10`: the balance the import stored for the mapped account, or nothing when the file
+    #: states none, states one that cannot be read, or states one with no month to date it by. The
+    #: report says which of the three it is by carrying nothing, and the approved page draws its
+    #: sentence — *Spendle kept no balance* — from that.
+    snapshot: TheClosingBalance | None = None
 
 
 async def the_account_a_file_feeds(repositories: Repositories, *, connection: Connection) -> str:
@@ -187,24 +262,130 @@ async def the_account_a_file_feeds(repositories: Repositories, *, connection: Co
             continue
         if reported.is_synced and reported.spendle_account_id is not None:
             return reported.spendle_account_id
-    raise NoAccountChosenForTheImport()
+    raise NoAccountChosenForTheImport(connection.service)
+
+
+@dataclass(frozen=True)
+class TheWordsOfAFile:
+    """`PPL-R14`, `VNM-R06`, `VNM-R08`, `VNM-R11`: the words a file's own service writes with.
+
+    Every one of these is a sentence or a word a *member reads*, and each service's approved pages
+    draw their own: PayPal's preview says *Skip. PayPal has not completed it.* and *Skip. Spendle
+    has this row.*, Venmo's says *Skip. Venmo did not complete it.* and *Skip. Spendle has this
+    transaction.*, and a fee row is described in the words of the service that took the fee. One
+    record rather than four lookups, so a service added later meets the whole set at once.
+    """
+
+    not_completed: str
+    already_in_spendle: str
+    fee_suffix: str
+    fee_description: str
+
+
+#: `PPL-R22`, `VNM-R06`, `VNM-R08`, `VNM-R11`: each service's own words, read where a line of a file
+#: is counted or a fee row is written.
+THE_WORDS_OF: dict[Service, TheWordsOfAFile] = {
+    Service.PAYPAL: TheWordsOfAFile(
+        not_completed=activity.NOT_COMPLETED,
+        already_in_spendle=activity.ALREADY_IN_SPENDLE,
+        fee_suffix=paypal.FEE_SUFFIX,
+        fee_description=paypal.THE_FEE_DESCRIPTION,
+    ),
+    Service.VENMO: TheWordsOfAFile(
+        not_completed=statement.NOT_COMPLETED,
+        already_in_spendle=statement.ALREADY_IN_SPENDLE,
+        fee_suffix=statement.FEE_SUFFIX,
+        fee_description=statement.THE_FEE_DESCRIPTION,
+    ),
+}
+
+
+@dataclass(frozen=True)
+class TheFileRead:
+    """`PPL-R21`, `VNM-R04`: one connection's file, read and mapped by its own service's rules.
+
+    `month`, `beginning_balance` and `snapshot` are `VNM-R10`'s own facts and are nothing for
+    PayPal's file, which states no balance at all: what a statement carries around its activity is
+    carried beside the rows rather than inside them, because the rows' own shape is each service's.
+    """
+
+    rows: AMappedFile
+    columns_found: tuple[str, ...]
+    month: TheMonthOfAStatement | None = None
+    beginning_balance: Money | None = None
+    snapshot: TheClosingBalance | None = None
+
+
+class TheReadings:
+    """`PPL-R21`, `VNM-R04`: the two file readers, and the rules each one's file is read by.
+
+    A reader is the adapters layer's (`PLAN.md` §3) and the rules are each service's own domain
+    module, so what is here is the *choice* between them: `VNM-R01` gives a connection one way in
+    and one file, and the service it carries is what says which reader and which rules read what the
+    member handed over. Nothing sniffs the file's bytes to guess: a statement handed to a PayPal
+    connection is read as an activity file and refused for the columns it has not got, which is the
+    honest answer about a file that connection was never going to read.
+    """
+
+    def __init__(self, *, activities: ActivityFiles, statements: StatementFiles) -> None:
+        self._activities = activities
+        self._statements = statements
+
+    def of(self, service: Service, content: bytes) -> TheFileRead:
+        """`PPL-R21`, `VNM-R04`: this connection's own file, read and mapped by its own rules."""
+        if service is Service.VENMO:
+            return self._of_a_statement(content)
+        return self._of_an_activity_file(content)
+
+    def _of_an_activity_file(self, content: bytes) -> TheFileRead:
+        """`PPL-R21`: PayPal's file, read to its header and mapped by `sync.domain.activity`."""
+        file = self._activities.read(content)
+        return TheFileRead(
+            rows=map_rows(file),
+            columns_found=the_columns_found(file),
+        )
+
+    def _of_a_statement(self, content: bytes) -> TheFileRead:
+        """`VNM-R04`, `VNM-R10`: Venmo's statement, its header found and its balances read."""
+        file = self._statements.read(content)
+        mapped = map_the_statement(file)
+        return TheFileRead(
+            rows=mapped,
+            columns_found=statement.the_columns_found(file),
+            month=the_month_of(mapped),
+            beginning_balance=mapped.beginning_balance,
+            snapshot=the_closing_balance_of(mapped),
+        )
+
+
+def is_left_out_of_reports(row: ARowOfAFile) -> bool:
+    """`PPL-R15`, `VNM-R07`: whether the row's own file says it is left out of every figure.
+
+    PayPal's file names a funding row's event code, and `PPL-R15` leaves such a row out of the
+    reports its money would otherwise be counted in. A statement carries no such column and has no
+    such rule (`VNM-R07`), so none of its rows is — the question is the *file's* rather than the
+    row's, which is why it is asked here: a statement's row holds no such flag at all.
+    """
+    return isinstance(row, FileRow) and row.left_out_of_reports
 
 
 def the_rows_a_file_comes_to(
-    mapped: MappedFile,
+    mapped: AMappedFile,
     *,
     connection: Connection,
     account_id: str,
     at: datetime,
     clock: Clock,
 ) -> tuple[RowOfTheFile, ...]:
-    """`PPL-R14`, `PPL-R23`: every row a file's rows come to, in the file's own order.
+    """`PPL-R14`, `VNM-R08`, `PPL-R23`: every row a file's rows come to, in the file's own order.
 
-    A row with a fee is two rows — the row and the fee PayPal took — and the fee row is made from
-    the row it belongs to, so both are stored by one rule rather than two (`PPL-R14`). A row PayPal
-    has not completed is not among them: it is skipped and counted (`PPL-R22`).
+    A row with a fee is two rows — the row and the fee the service took — and the fee row is made
+    from the row it belongs to, so both are stored by one rule rather than two (`PPL-R14`,
+    `VNM-R08`). A row the file's service has not completed is not among them: it is skipped and
+    counted (`PPL-R22`, `VNM-R06`).
     """
     made: list[RowOfTheFile] = []
+    words = THE_WORDS_OF[connection.service]
     for row in mapped.rows_to_store:
         parent = an_imported_transaction(
             id=new_id(clock),
@@ -216,7 +397,7 @@ def the_rows_a_file_comes_to(
             source_id=row.source_id,
             at=at,
             payee=row.payee,
-            left_out_of_reports=row.left_out_of_reports,
+            left_out_of_reports=is_left_out_of_reports(row),
         )
         made.append(RowOfTheFile(line=row.line, row=parent))
         fee_row = the_fee_row_of_an_import(
@@ -227,6 +408,8 @@ def the_rows_a_file_comes_to(
             fee=row.fee,
             source_id=row.source_id,
             at=at,
+            suffix=words.fee_suffix,
+            description=words.fee_description,
         )
         if fee_row is not None:
             made.append(RowOfTheFile(line=row.line, row=fee_row, is_a_fee_row=True))
@@ -257,22 +440,42 @@ def the_lines_the_account_already_holds(
     }
 
 
-class PreviewPayPalActivity:
-    """`PPL-S22`, `ACC-R41`: a file's first rows as they would be, and nothing stored.
+def _the_lines_as_the_file_reads(rows: AMappedFile) -> dict[int, str]:
+    """`ACC-R47`: every line of a file as the file reads it, keyed by its line.
+
+    A refusal is not in the answer: a report names a refused row from the refusal itself, and this
+    is what a duplicate's own line is shown as — the record a member compares against the file they
+    downloaded.
+    """
+    return {
+        row.line: row.as_the_file_reads
+        for row in rows.rows
+        if isinstance(row, (FileRow, StatementRow))
+    }
+
+
+class PreviewAFile:
+    """`PPL-S22`, `VNM-S14`, `ACC-R41`: a file's first rows as they would be, and nothing stored.
 
     One read of the rows the account already holds answers the count of duplicates, so a preview
     that promised to store a row the import then skipped is not possible: the same two reads, the
-    same mapping and the same rows serve both acts.
+    same reading and the same rows serve both acts — and one act serves both services, because which
+    file it is, is the connection's own service's business (`TheReadings`).
+
+    **A preview stores nothing at all, a run among that.** `ACC-R41` makes the preview the check a
+    member makes before the act, so a file it refuses is refused in the same words the import
+    refuses it in, and only the *import* of that file leaves the failed run its history carries
+    (`SYN-R47`).
     """
 
-    def __init__(self, *, database: Database, files: ActivityFiles, clock: Clock) -> None:
+    def __init__(self, *, database: Database, readings: TheReadings, clock: Clock) -> None:
         self._database = database
-        self._files = files
+        self._readings = readings
         self._clock = clock
 
     async def __call__(
         self, *, viewer: Viewer, connection_id: str, file_name: str, content: bytes
-    ) -> PreviewedActivity:
+    ) -> PreviewedFile:
         """`PPL-R20` to `PPL-R23`: the rows, their counts, and the lines already in Spendle."""
         require_an_owner(viewer)
         check_file_size(len(content))
@@ -282,12 +485,12 @@ class PreviewPayPalActivity:
             connection = await readable_connection(
                 repositories, viewer=viewer, connection_id=connection_id
             )
+            await require_the_households_money(repositories, connection=connection)
             account_id = await the_account_a_file_feeds(repositories, connection=connection)
-            file = self._files.read(content)
-            mapped = map_rows(file)
-            check_row_count(mapped.rows_in_the_file)
+            read = self._readings.of(connection.service, content)
+            check_row_count(read.rows.rows_in_the_file)
             rows = the_rows_a_file_comes_to(
-                mapped,
+                read.rows,
                 connection=connection,
                 account_id=account_id,
                 at=now,
@@ -298,62 +501,97 @@ class PreviewPayPalActivity:
                 rows=[the_identity_of(one.row) for one in rows if not one.is_a_fee_row],
             )
         return _the_preview_of(
-            mapped,
             rows=rows,
             held=held,
-            file=file,
+            read=read,
             connection=connection,
             account_id=account_id,
             file_name=file_name,
         )
 
 
-class ImportPayPalActivity:
-    """`PPL-S22`, `ACC-R47`: the file is stored, and the report says what became of every line."""
+class ImportAFile:
+    """`PPL-S22`, `VNM-S14`, `ACC-R47`: the file is stored, and the report says what it did."""
 
     def __init__(
         self,
         *,
         database: Database,
-        files: ActivityFiles,
+        readings: TheReadings,
         clock: Clock,
         insights: TheInsightsRun,
     ) -> None:
         self._database = database
-        self._files = files
+        self._readings = readings
         self._clock = clock
         self._insights = insights
 
     async def __call__(
         self, *, viewer: Viewer, connection_id: str, file_name: str, content: bytes
-    ) -> ImportedActivity:
-        """`PPL-R20` to `PPL-R23`: every accepted row stored, or none of them, and one run.
+    ) -> ImportedFile:
+        """`PPL-R20` to `PPL-R23`, `VNM-R10` to `VNM-R13`: every accepted row stored, or none.
 
-        The whole file is read and mapped before the first write, which is what makes `ACC-R45`'s
-        all-or-nothing rule hold without a rollback to explain: a file that cannot be read, a file
-        over the limits and a connection with no account are all refused before anything is stored,
-        and the writes that follow are one transaction's (`SPD-R26`) — the run's own row among them.
+        **A file refused whole leaves a failed run, and that run is written outside the refusal's
+        own transaction.** The transaction that read the file rolls back with the refusal —
+        `ACC-R45` stores nothing — so the run is begun and finished in one of its own afterwards,
+        and the refusal is raised again: the member reads the refusal where they always did, and the
+        connection's history carries the attempt rather than leaving it out (`SYN-R47`, `VNM-R13`).
 
-        `INS-R09`: once that transaction has committed the engine runs, and it is asked outside the
-        block for the reason the accounts area's own import records — a run reads the rows this
-        import just stored through a transaction of its own, and an uncommitted row is one no second
-        transaction can see.
+        `INS-R09`: once the storing transaction has committed the engine runs, and it is asked
+        outside the block for the reason the accounts area's own import records — a run reads the
+        rows this import just stored through a transaction of its own, and an uncommitted row is one
+        no second transaction can see.
         """
         require_an_owner(viewer)
         check_file_size(len(content))
         started_at = self._clock.now()
+        try:
+            imported = await self._the_import(
+                viewer=viewer,
+                connection_id=connection_id,
+                file_name=file_name,
+                content=content,
+                started_at=started_at,
+            )
+        except A_REFUSED_FILE as refused:
+            await self._record_the_refusal(
+                viewer=viewer,
+                connection_id=connection_id,
+                sentence=refused.message,
+                at=self._clock.now(),
+            )
+            raise
+        await self._insights()
+        return imported
 
+    async def _the_import(
+        self,
+        *,
+        viewer: Viewer,
+        connection_id: str,
+        file_name: str,
+        content: bytes,
+        started_at: datetime,
+    ) -> ImportedFile:
+        """`PPL-R20` to `PPL-R23`: the whole file read and mapped, then stored in one transaction.
+
+        The whole file is read and mapped before the first write, which is what makes `ACC-R45`'s
+        all-or-nothing rule hold without a rollback to explain: a file that cannot be read, a file
+        over the limits, a household whose money is not the file's and a connection with no account
+        are all refused before anything is stored, and the writes that follow are one transaction's
+        (`SPD-R26`) — the run's own row among them.
+        """
         async with self._database.repositories() as repositories:
             connection = await readable_connection(
                 repositories, viewer=viewer, connection_id=connection_id
             )
+            await require_the_households_money(repositories, connection=connection)
             account_id = await the_account_a_file_feeds(repositories, connection=connection)
-            file = self._files.read(content)
-            mapped = map_rows(file)
-            check_row_count(mapped.rows_in_the_file)
+            read = self._readings.of(connection.service, content)
+            check_row_count(read.rows.rows_in_the_file)
             ended_at = self._clock.now()
             rows = the_rows_a_file_comes_to(
-                mapped,
+                read.rows,
                 connection=connection,
                 account_id=account_id,
                 at=ended_at,
@@ -367,11 +605,7 @@ class ImportPayPalActivity:
             imported, fee_rows, duplicates = await _store_the_rows(
                 repositories,
                 rows=rows,
-                as_read={
-                    row.line: row.as_the_file_reads
-                    for row in mapped.rows
-                    if isinstance(row, FileRow)
-                },
+                as_read=_the_lines_as_the_file_reads(read.rows),
                 already_held=already_held,
                 account_id=account_id,
                 viewer=viewer,
@@ -380,9 +614,10 @@ class ImportPayPalActivity:
             run = await _the_run_of_an_import(
                 repositories,
                 connection=connection,
+                account_id=account_id,
                 viewer=viewer,
                 file_name=file_name,
-                mapped=mapped,
+                read=read,
                 imported=imported,
                 fee_rows=fee_rows,
                 duplicates=duplicates,
@@ -390,46 +625,104 @@ class ImportPayPalActivity:
                 ended_at=ended_at,
                 clock=self._clock,
             )
-        await self._insights()
-        return ImportedActivity(
+        return ImportedFile(
             file_name=file_name,
             connection_id=connection.id,
             account_id=account_id,
             imported_at=ended_at,
             imported_by_member_id=viewer.member_id,
-            rows_in_the_file=mapped.rows_in_the_file,
+            rows_in_the_file=read.rows.rows_in_the_file,
             imported=imported,
             fee_rows=fee_rows,
             duplicates=duplicates,
-            not_completed=mapped.not_completed,
-            rejected=mapped.rejected,
+            not_completed=read.rows.not_completed,
+            rejected=read.rows.rejected,
             run=run,
+            snapshot=read.snapshot,
+        )
+
+    async def _record_the_refusal(
+        self, *, viewer: Viewer, connection_id: str, sentence: str, at: datetime
+    ) -> None:
+        """`SYN-R47`, `VNM-R13`, `ACC-R45`: the attempt a refused file was, in its own transaction.
+
+        The counts are the schema's own noughts, because a refusal stores nothing (`SYN-R44`) and
+        `SyncRun.failed` takes no counts for that reason; the sentence is the refusal's, which is
+        what the member read and what the history's own column shows.
+
+        **The connection's own row is left exactly as it is.** Its attempt and its state are about a
+        *call* (`SYN-R07`, `SYN-R32`), and a file refused whole makes none: a connection by file
+        carries `ACTIVE` whatever a member hands it, and the approved View page draws its *no
+        problems* sentence beside a history holding a failed import. What the failure *is* — the
+        run, its outcome and its sentence — is written here, which is where a member reads it.
+        """
+        async with self._database.repositories() as repositories:
+            connection = await readable_connection(
+                repositories, viewer=viewer, connection_id=connection_id
+            )
+            begun = RunInProgress(
+                id=new_id(self._clock), connection_id=connection.id, started_at=at
+            )
+            await repositories.runs.begin(begun)
+            await repositories.runs.finish(
+                SyncRun.failed(
+                    id=begun.id,
+                    connection_id=connection.id,
+                    started_at=at,
+                    ended_at=at,
+                    error_text=sentence,
+                )
+            )
+
+
+async def require_the_households_money(
+    repositories: Repositories, *, connection: Connection
+) -> None:
+    """`VNM-R09`, `SPD-R07`: a statement is US dollars, so the household's money has to be.
+
+    Read before a row of the file is, because it is a fact about the household rather than about the
+    file: every amount of a statement would be read as dollars, and a household whose money is in
+    anything else is refused the import with its own currency named. The household is the identity
+    area's row (`IDN-R03`), so it is read through this area's own port (`Households.currency_of`). A
+    PayPal file names each row's own currency (`PPL-R16`) and has no such rule, so nothing is asked
+    of a PayPal connection.
+    """
+    if connection.service is Service.VENMO:
+        check_the_households_currency(
+            await repositories.households.currency_of(connection.household_id)
         )
 
 
 def _the_preview_of(
-    mapped: MappedFile,
     *,
     rows: Sequence[RowOfTheFile],
     held: Mapping[str, str],
-    file: ActivityFile,
+    read: TheFileRead,
     connection: Connection,
     account_id: str,
     file_name: str,
-) -> PreviewedActivity:
-    """`ACC-R41`: the first lines of a file, the five counts, and what would be stored.
+) -> PreviewedFile:
+    """`ACC-R41`, `VNM-R10`: the first lines of a file, the five counts, and what would be stored.
 
     The lines are the file's own order, a refused or skipped line in its place, and a row that would
     be stored brings its fee row with it (`PPL-R14`) — which is why the count of fee rows is read
     from the same rows the import will write rather than counted a second way.
+
+    `read` carries what a statement says around its activity as well as its rows (`VNM-R10`): the
+    month it covers, the balance it opens with, and the closing balance an import would store as the
+    mapped account's snapshot. All three are nothing for a PayPal file, which states no balance at
+    all, so the approved statement page's band of balances is drawn from them and a PayPal page
+    draws no band.
     """
+    mapped = read.rows
     already_held = the_lines_the_account_already_holds(rows, held=held)
+    words = THE_WORDS_OF[connection.service]
     by_line: dict[int, list[RowOfTheFile]] = {}
     for one in rows:
         by_line.setdefault(one.line, []).append(one)
     lines: list[PreviewRow] = []
     for row in mapped.rows:
-        if isinstance(row, Rejection):
+        if isinstance(row, (Rejection, statement.Rejection)):
             lines.append(
                 PreviewRow(
                     line=row.line,
@@ -449,7 +742,7 @@ def _the_preview_of(
                     description=row.description,
                     payee=row.payee,
                     amount=row.amount,
-                    will_say=NOT_COMPLETED,
+                    will_say=words.not_completed,
                 )
             )
         elif row.line in already_held:
@@ -461,18 +754,18 @@ def _the_preview_of(
                     description=row.description,
                     payee=row.payee,
                     amount=row.amount,
-                    will_say=ALREADY_IN_SPENDLE,
+                    will_say=words.already_in_spendle,
                 )
             )
         else:
             lines.extend(_a_line_to_add(one) for one in by_line[row.line])
     to_add = len(mapped.rows_to_store) - len(already_held)
     fee_rows = sum(1 for one in rows if one.is_a_fee_row and one.line not in already_held)
-    return PreviewedActivity(
+    return PreviewedFile(
         file_name=file_name,
         connection_id=connection.id,
         account_id=account_id,
-        columns_found=the_columns_found(file),
+        columns_found=read.columns_found,
         rows_in_the_file=mapped.rows_in_the_file,
         rows=the_rows_to_show(lines),
         to_add=to_add,
@@ -481,6 +774,9 @@ def _the_preview_of(
         not_completed=mapped.not_completed,
         rejected=mapped.rejected,
         will_be_stored=to_add + fee_rows,
+        statement_month=read.month,
+        beginning_balance=read.beginning_balance,
+        snapshot=read.snapshot,
     )
 
 
@@ -562,9 +858,10 @@ async def _the_run_of_an_import(
     repositories: Repositories,
     *,
     connection: Connection,
+    account_id: str,
     viewer: Viewer,
     file_name: str,
-    mapped: MappedFile,
+    read: TheFileRead,
     imported: int,
     fee_rows: int,
     duplicates: Sequence[DuplicateRow],
@@ -572,22 +869,38 @@ async def _the_run_of_an_import(
     ended_at: datetime,
     clock: Clock,
 ) -> SyncRun:
-    """`SYN-R47`, `PPL-R23`: the run this import is, written as one row with what it did.
+    """`SYN-R47`, `PPL-R23`, `VNM-R10`: the run this import is, and the balance it leaves.
 
     The run is begun and finished here, inside the transaction that stores the rows: an import has
     no call to make, so there is no window for a second act to meet an unfinished row, and the
     record and the rows it counts commit together (`SPD-R26`). What it counts is every row it stored
     — the fee rows among them, because they are rows — the lines it passed over as duplicates, and
-    the rows it refused; a row PayPal has not completed is in none of the three, because it is not a
-    row Spendle refused (`PPL-R22`).
+    the rows it refused; a row the file's service has not completed is in none of the three, because
+    it is not a row Spendle refused (`PPL-R22`, `VNM-R06`).
 
-    **A connection by file has no other kind of success** (`PPL-R23`): a successful import *is* its
-    last successful sync, so the time the connection carries moves with it. A connection by sync is
-    left exactly as it was — an import reaches no PayPal, and its state and its times are what its
-    own calls left.
+    **A statement's closing balance is written here too, and is the run's one snapshot**
+    (`VNM-R10`): `ACC-R14` dates a snapshot by the balance's own day, so the month's last day is
+    what it carries and a second import of the same month writes that day again rather than a
+    snapshot beside it. The time it was *taken* is the import's own, because a statement states a
+    date and no instant — a day Spendle made up would be a worse answer than the time the member's
+    file was read.
+
+    **A connection by file has no other kind of success** (`PPL-R23`, `VNM-R13`): a successful
+    import *is* its last successful sync, so the time the connection carries moves with it. A
+    connection by sync is left exactly as it was — an import reaches no PayPal, and its state and
+    its times are what its own calls left.
     """
     begun = RunInProgress(id=new_id(clock), connection_id=connection.id, started_at=started_at)
     await repositories.runs.begin(begun)
+    if read.snapshot is not None:
+        await repositories.synced.record_balance(
+            id=new_id(clock),
+            account_id=account_id,
+            balance=read.snapshot.amount,
+            balance_date=read.snapshot.balance_date,
+            taken_at=ended_at,
+            synced_at=ended_at,
+        )
     run = SyncRun.succeeded(
         id=begun.id,
         connection_id=connection.id,
@@ -596,7 +909,8 @@ async def _the_run_of_an_import(
         counts=RunCounts(
             added=imported + fee_rows,
             duplicate=len(duplicates),
-            rejected=len(mapped.rejected),
+            rejected=len(read.rows.rejected),
+            snapshots=0 if read.snapshot is None else 1,
         ),
         error_text=the_sentence_about_an_import(
             file_name=file_name,

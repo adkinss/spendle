@@ -528,23 +528,42 @@ class FileConnectionHoldsNoCredential(Conflict):
 
 
 class NoAccountChosenForTheImport(Conflict):
-    """`PPL-R20`: a connection with no mapped account has nowhere to put a file's rows.
+    """`PPL-R20`, `VNM-R12`: a connection with no mapped account has nowhere to put a file's rows.
 
     The account is the Owner's decision on Edit (`SYN-R15`), and until it is made a file's rows have
     no account to go to — so the file is refused before a row of it is read, in the words the
     approved page draws over the whole panel (`docs/mocks/phase-23-paypal/import-file.html`). It is
     a conflict rather than a validation failure, because nothing about the request is wrong: the
     connection simply does not feed an account yet, and no change to the file would make it.
+
+    **The service is named because each page names its own things** (`VNM-R12`): a Venmo member is
+    told to add *the Venmo balance* and that they can then *import a statement*, which is what the
+    approved statement page draws (`docs/mocks/phase-24-venmo/import-statement.html`) — the same
+    reading `FileConnectionCannotSync` takes of `SYN-R54`'s word, and for the same reason: a member
+    told about a button and an account that are not on their page has been told the wrong thing.
     """
 
     code = "no_account_chosen_for_the_import"
 
-    def __init__(self) -> None:
-        super().__init__(
-            "Choose the account of this connection first."
-            " Open Edit, and add the PayPal balance as an account."
-            " Then you can import a file."
-        )
+    def __init__(self, service: Service) -> None:
+        super().__init__(THE_NO_ACCOUNT_CHOSEN[service])
+
+
+#: `PPL-R20`, `VNM-R12`: the sentence a connection with no mapped account refuses a file with, in
+#: the words of the service whose file it is. Both name the connection's own balance and the act
+#: that would follow — *import a file* for PayPal and *import a statement* for Venmo.
+THE_NO_ACCOUNT_CHOSEN: dict[Service, str] = {
+    Service.PAYPAL: (
+        "Choose the account of this connection first."
+        " Open Edit, and add the PayPal balance as an account."
+        " Then you can import a file."
+    ),
+    Service.VENMO: (
+        "Select the account of this connection first."
+        " Open Edit. Add the Venmo balance as an account."
+        " Then you can import a statement."
+    ),
+}
 
 
 class ActivityFileIsTooLarge(ValidationFailed):

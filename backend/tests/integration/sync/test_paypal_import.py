@@ -376,6 +376,49 @@ async def test_PPL_S23_the_columns_are_read_by_their_names_and_a_missing_one_ref
 
 
 @pytest.mark.anyio
+async def test_PPL_S23_a_file_refused_whole_leaves_a_failed_run(
+    database: TestDatabase, clock: FixedClock
+) -> None:
+    """`PPL-S23`, `SYN-R47`, `ACC-R45`: a refusal stores nothing, and it is still recorded.
+
+    A file without a column is refused whole, and the transaction that read it stores nothing at all
+    — no row and no run. The run is then written in a transaction of its own, so the connection's
+    history carries the attempt: a member who hands Spendle a file it cannot read reads *that*,
+    rather than finding the attempt missing from the history. The counts are the schema's own
+    noughts, because a refusal stores nothing (`SYN-R44`), and the sentence is the refusal's own.
+
+    The connection's row is left as it is: its attempt and its state are about a call (`SYN-R07`),
+    and a file refused whole makes none.
+    """
+    with FakePayPal() as paypal:
+        app = paypal_app(database, paypal=paypal, clock=clock)
+        async with api.signed_in(app) as (sam, sam_token):
+            connection_id, account_id = await a_file_connection_whose_account_is_mapped(
+                sam, token=sam_token
+            )
+            file_name, content = the_activity_file("missing-columns.CSV")
+            refused = await import_an_activity_file(
+                sam, connection_id, token=sam_token, content=content, file_name=file_name
+            )
+
+        rows = await accounts_api.transaction_rows(database, account_id=account_id)
+        runs = await sync.run_rows(database)
+        connection = await sync.connection_row(database, connection_id)
+
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["error"]["message"] == NO_COLUMNS
+    assert rows == [], "a refused file stored a row"
+    assert len(runs) == 1, "a refused file recorded no run"
+    assert runs[0]["outcome"] == "FAILED"
+    assert runs[0]["error_text"] == NO_COLUMNS
+    assert runs[0]["transactions_added"] == 0
+    assert runs[0]["snapshots_written"] == 0
+    assert connection is not None
+    assert connection["last_attempt_outcome"] is None, "a refused file makes no call"
+    assert connection["last_successful_sync_at"] is None
+
+
+@pytest.mark.anyio
 async def test_PPL_S24_dates_amounts_and_statuses_are_read_as_the_file_writes_them(
     database: TestDatabase, clock: FixedClock
 ) -> None:

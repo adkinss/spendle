@@ -18,7 +18,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from spendle.sync.application.claim import Claim
-from spendle.sync.application.importing import ImportedActivity, PreviewedActivity
+from spendle.sync.application.importing import ImportedFile, PreviewedFile
 from spendle.sync.application.mapping import ReportedAccountsView, ReportedAccountView
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.runs import SyncRun
@@ -276,12 +276,19 @@ class ImportPreviewRowFacts(BaseModel):
 
 
 class ImportPreviewFacts(BaseModel):
-    """`PPL-R20`, `ACC-R41`: what a PayPal file would do, before anything is stored.
+    """`PPL-R20`, `VNM-R12`, `ACC-R41`: what a file would do, before anything is stored.
 
-    The five counts are the approved page's own, in its own order, and `will_be_stored` is the
+    The five counts are the approved pages' own, in their own order, and `will_be_stored` is the
     number the import will store — the figure `ACC-R45`'s all-or-nothing promise is made visible by
     before it is applied. `columns_found` is the file's own header read back, which is the page's
     *Spendle found all the columns that it needs* line (`PPL-R21`).
+
+    `statement_first_day`, `statement_last_day`, `beginning_balance_minor`, `snapshot_balance_minor`
+    and `snapshot_balance_date` are `VNM-R10`'s own and are nothing for a PayPal file, which states
+    no balance at all: the approved statement page names the month beside the file, draws the two
+    balances the statement states around its activity (*Balance on 1 Oct 2026*), and says what
+    Spendle will keep of them. The closing balance's day is the month's last day, which is also the
+    day the snapshot will carry.
     """
 
     file_name: str
@@ -297,6 +304,11 @@ class ImportPreviewFacts(BaseModel):
     not_completed: int
     rejected: int
     will_be_stored: int
+    statement_first_day: str | None = None
+    statement_last_day: str | None = None
+    beginning_balance_minor: int | None = None
+    snapshot_balance_minor: int | None = None
+    snapshot_balance_date: str | None = None
 
 
 class MadeImportPreviewFacts(BaseModel):
@@ -326,12 +338,18 @@ class DuplicateActivityRowFacts(BaseModel):
 
 
 class ImportReportFacts(BaseModel):
-    """`PPL-R20`, `ACC-R47`: what an import did, line by line, and the run it recorded.
+    """`PPL-R20`, `VNM-R12`, `ACC-R47`: what an import did, line by line, and the run it recorded.
 
     The report is the answer to the import rather than a route a client reads afterwards: `ACC-R47`
     ends an import with it, and the body of the act is where it belongs. `run` is the record
     `PPL-R23` asks for — the same `RunFacts` a sync answers with, so the row a run makes and the row
     the history shows are one record rather than two.
+
+    `snapshot_balance_minor` and `snapshot_balance_date` are `VNM-R10`'s own and are both nothing
+    when no balance was kept — a file that states none, one whose closing balance cannot be read, or
+    one with no month to date a snapshot by. The approved page draws its sentence from the pair
+    (*Spendle kept $86.15, the balance on 31 Oct 2026, as the balance of …*, or *Spendle kept no
+    balance*), which is why the report carries the two facts rather than a sentence of its own.
     """
 
     file_name: str
@@ -348,6 +366,8 @@ class ImportReportFacts(BaseModel):
     rejected_rows: list[RejectedActivityRowFacts]
     duplicate_rows: list[DuplicateActivityRowFacts]
     run: RunFacts
+    snapshot_balance_minor: int | None = None
+    snapshot_balance_date: str | None = None
 
 
 class MadeImportFacts(BaseModel):
@@ -356,8 +376,10 @@ class MadeImportFacts(BaseModel):
     report: ImportReportFacts
 
 
-def import_preview_facts(previewed: PreviewedActivity) -> ImportPreviewFacts:
-    """`ACC-R41`: a file's first rows, its counts, and the lines Spendle already holds."""
+def import_preview_facts(previewed: PreviewedFile) -> ImportPreviewFacts:
+    """`ACC-R41`, `VNM-R10`: a file's first rows, its counts, and what an import would leave."""
+    month = previewed.statement_month
+    snapshot = previewed.snapshot
     return ImportPreviewFacts(
         file_name=previewed.file_name,
         connection_id=previewed.connection_id,
@@ -384,11 +406,19 @@ def import_preview_facts(previewed: PreviewedActivity) -> ImportPreviewFacts:
         not_completed=previewed.not_completed,
         rejected=len(previewed.rejected),
         will_be_stored=previewed.will_be_stored,
+        statement_first_day=None if month is None else month.first_day.isoformat(),
+        statement_last_day=None if month is None else month.last_day.isoformat(),
+        beginning_balance_minor=(
+            None if previewed.beginning_balance is None else previewed.beginning_balance.minor_units
+        ),
+        snapshot_balance_minor=None if snapshot is None else snapshot.amount.minor_units,
+        snapshot_balance_date=None if snapshot is None else snapshot.balance_date.isoformat(),
     )
 
 
-def import_report_facts(imported: ImportedActivity) -> ImportReportFacts:
-    """`ACC-R47`: what an import did, row by row, and the run that recorded it."""
+def import_report_facts(imported: ImportedFile) -> ImportReportFacts:
+    """`ACC-R47`, `VNM-R10`: what an import did, row by row, and the run that recorded it."""
+    snapshot = imported.snapshot
     return ImportReportFacts(
         file_name=imported.file_name,
         connection_id=imported.connection_id,
@@ -418,6 +448,8 @@ def import_report_facts(imported: ImportedActivity) -> ImportReportFacts:
             for duplicate in imported.duplicates
         ],
         run=run_facts(imported.run),
+        snapshot_balance_minor=None if snapshot is None else snapshot.amount.minor_units,
+        snapshot_balance_date=None if snapshot is None else snapshot.balance_date.isoformat(),
     )
 
 

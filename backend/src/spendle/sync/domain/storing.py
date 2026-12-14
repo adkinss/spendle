@@ -23,7 +23,6 @@ from datetime import date, datetime
 
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.timezone import Zone, to_local
-from spendle.sync.domain import paypal
 from spendle.sync.domain.errors import UnstorableTransaction
 from spendle.sync.domain.reported import ReportedTransaction
 
@@ -187,15 +186,23 @@ def the_fee_row_of_an_import(
     fee: Money,
     source_id: str,
     at: datetime,
+    suffix: str,
+    description: str,
 ) -> SyncedTransaction | None:
-    """`PPL-R14`: the fee row a file's row comes to, or nothing when the fee is nothing.
+    """`PPL-R14`, `VNM-R08`: the fee row a file's row comes to, or nothing when the fee is nothing.
 
-    The same rule `paypal.the_fee_row_of` reads for a source's own row — the **source id** with
-    `:fee` added, the same account and the same date, the fee's own amount, and PayPal's words for
-    what it is — written over the values a file's row already holds, because a file gives values and
-    a source gives the strings it wrote. `id` is the fee row's own id, minted by the act that stores
-    it: it is a row of its own (`ACC-R25`), and what makes it one is the source id it carries rather
-    than the id the database files it under.
+    The same rule `paypal.the_fee_row_of` reads for a source's own row — the **source id** with the
+    service's own suffix added, the same account and the same date, the fee's own amount, and the
+    words that service calls the fee — written over the values a file's row already holds, because a
+    file gives values and a source gives the strings it wrote. `id` is the fee row's own id, minted
+    by the act that stores it: it is a row of its own (`ACC-R25`), and what makes it one is the
+    source id it carries rather than the id the database files it under.
+
+    `suffix` and `description` are the caller's because they are the *file's service's* own
+    (`paypal.FEE_SUFFIX` and `paypal.THE_FEE_DESCRIPTION`, `statement.FEE_SUFFIX` and
+    `statement.THE_FEE_DESCRIPTION`): a Venmo row's fee is described as Venmo describes it, and a
+    row named for PayPal's words would be a row a member reading their statement would not
+    recognise.
     """
     if fee.is_zero:
         return None
@@ -205,7 +212,7 @@ def the_fee_row_of_an_import(
         account_id=account_id,
         posted_date=posted_date,
         amount=fee,
-        description=paypal.THE_FEE_DESCRIPTION,
-        source_id=f"{source_id}{paypal.FEE_SUFFIX}",
+        description=description,
+        source_id=f"{source_id}{suffix}",
         at=at,
     )

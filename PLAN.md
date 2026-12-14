@@ -3405,8 +3405,9 @@ of slices 24.1 to 24.5 is `scripts/check.sh --no-specs`:** `VNM`'s scenarios hav
 - [x] **24.3 The statement reader: the header found rather than assumed, the 21 columns, the two balance
   records, and the rules a row is read and stored by (`VNM-R03` to `R09`). Done on 2026-12-13.** See
   the 24.3 note.
-- [ ] **24.4 Import statement: the preview, the report, the run, the snapshot and the duplicates, through
-  the file path `PPL-R20` to `R23` already built (`VNM-R10` to `R13`).**
+- [x] **24.4 Import statement: the preview, the report, the run, the snapshot and the duplicates, through
+  the file path `PPL-R20` to `R23` already built (`VNM-R10` to `R13`). Done on 2026-12-14.** See the
+  24.4 note.
 - [ ] **24.5 The pages: the Venmo tile and page, Import statement, and View and Edit for a connection by
   file (`SYN-R54` to `SYN-R57`).**
 - [ ] **24.6 The runbook's section 13, the manual check, and the whole gate.**
@@ -22981,4 +22982,164 @@ duplicates, through the file path `PPL-R20` to `R23` already built (`VNM-R10` to
 balance this slice reads is what 24.4 stores as the mapped account's snapshot (`SYN-R24`), the fee row
 `VNM-R08` names is what it writes beside the row, and `check_the_households_currency` is what refuses a
 household whose money is not in US dollars.
+
+### Phase 24, slice 24.4 — Import statement: the preview, the report, the run, the snapshot, 2026-12-14
+
+**What was built, and it is one act for both services.** `VNM-R10` to `VNM-R13`, through the file path
+`PPL-R20` to `R23` — which is now *one* path rather than PayPal's: the route pair
+(`/api/connections/{id}/import` and its `/preview`) is unchanged, and one address serves both services,
+because which reader and which rules read a file is the connection's own service's business
+(`TheReadings`). Nothing sniffs the file's bytes: a statement handed to a PayPal connection is read as
+an activity file and refused for the columns it has not got, which is the honest answer about a file
+that connection was never going to read.
+
+- `sync/domain/statement.py`: `TheMonthOfAStatement`, `the_month_of`, `TheClosingBalance` and
+  `the_closing_balance_of` — the month a statement covers, read from the newest date its own rows state,
+  and the closing balance as the account's snapshot, dated by that month's last day.
+- `sync/application/importing.py`: `TheReadings` (the two readers, and the choice between them),
+  `TheFileRead` (a file's rows, and what a statement says around them), `TheWordsOfAFile` with
+  `THE_WORDS_OF` (each service's own sentences and fee words), `A_REFUSED_FILE`, `require_the_households_money`,
+  `is_left_out_of_reports` and `_the_lines_as_the_file_reads`; and the renamed `PreviewAFile` and
+  `ImportAFile` answering `PreviewedFile` and `ImportedFile`. The PayPal-only names went with the
+  PayPal-only behavior: one act now reads either file.
+- `sync/application/ports.py` and `identity/adapters/households.py`: `Households.currency_of`, the
+  sibling of `time_zone_of`.
+- `sync/api/facts.py`: the preview carries `statement_first_day`, `statement_last_day`,
+  `beginning_balance_minor`, `snapshot_balance_minor` and `snapshot_balance_date`; the report carries
+  the last two. All five are nothing for a PayPal file, which states no balance at all.
+- `sync/domain/storing.py`: `the_fee_row_of_an_import` takes the suffix and the description, because
+  they are the file's *service's* own words.
+- `sync/domain/errors.py`: `NoAccountChosenForTheImport` takes the service and names its own balance and
+  its own act — the reading 24.2 took for `FileConnectionCannotSync`, for the same reason.
+- `entrypoints/api.py`: one import router over both readers.
+- Tests: `tests/integration/sync/test_venmo_import.py` (13 tests, `VNM-S05` to `S15`),
+  `tests/unit/sync/test_venmo_statement.py` (+4, `VNM-R10`),
+  `tests/integration/sync/test_paypal_import.py` (+1), and the helpers in `tests/support/venmo.py`.
+
+**The decision this slice needed the user's word for, and it was given.** `view-venmo.html` draws a
+**Failed** import in the history — *VenmoStatement_October_2026.csv has no Status column. Spendle stored
+nothing.* — and `VNM-R13` says *a successful one* SHALL be that connection's last successful sync, while
+the built file path records no run at all when a file is refused whole: the refusal is raised inside the
+import's transaction, so nothing is stored **and nothing is recorded**. Asked rather than guessed, and
+the user chose: **a file refused whole leaves a failed run, for both services.** So `ImportAFile` catches
+the nine whole-file refusals, records `SyncRun.failed` in a transaction of its own once the refusal's has
+rolled back, and raises the refusal again. A connection with no mapped account is deliberately not this
+case — nothing of the file is read at all — and a *preview* of a refused file records nothing either,
+because a preview stores nothing at all (`ACC-R41`). The connection's own row is left as it is: its
+attempt and its state are about a *call* (`SYN-R07`), a refused file makes none, and the approved View
+page draws its *no problems* sentence beside a history holding a failed import. PayPal's path changes
+with it and gains a test (`test_PPL_S23_a_file_refused_whole_leaves_a_failed_run`).
+
+**The RED, and the one run that was mine.** `venmo-24-4-red` → `exit=1`, five `E501`s of my own making,
+which is a red run that failed for the wrong reason and is recorded as such (`venmo-24-4-red2` → `exit=1`,
+one more); then `venmo-24-4-red3` → `exit=1`, mypy naming exactly the two missing functions and nothing
+else:
+
+```
+venmo-24-4-red3  exit=1  tests/unit/sync/test_venmo_statement.py:33: error: Module
+                          "spendle.sync.domain.statement" has no attribute "the_closing_balance_of";
+                          maybe "_the_balance_of"?  [attr-defined]
+                          ... has no attribute "the_month_of"  [attr-defined]
+                          Found 2 errors in 1 file (checked 750 source files)
+```
+
+**One deviation from section 4, said plainly.** The domain's four rules had their RED before their code;
+**the integration tests were written after the application change, not before it.** The reason is that
+this slice is one shared act changed in several coupled places — the reading dispatch, the words, the
+snapshot and the failed run — and the tests were written against the shape it took rather than against
+each step of it. What the first run of them caught is the next paragraph, and it is the whole reason
+that ordering is the rule: five failures, every one real, and two of them bugs in the shipped path.
+
+**What the first run of the tests caught.** `venmo-24-4-integration7` → `exit=1`, `5 failed, 58 passed`,
+and each failure was a fact about the code rather than a test to adjust:
+
+- `AssertionError: assert 'PayPal fee' == 'Venmo fee'` — `the_fee_row_of_an_import` wrote PayPal's words
+  on a Venmo row, because the fee's suffix and description were the function's own constants. They are
+  the *file's service's* own (`VNM-R08`), so the function now takes them and the caller passes
+  `THE_WORDS_OF[service]`.
+- `assert 'Skip. Spendle has this row.' == 'Skip. Spendle has this transaction.'` and
+  `assert 'Skip. PayPal has not completed it.' == 'Skip. Venmo did not complete it.'` — the preview's two
+  sentences were PayPal's constants too. Both are now each service's own, in the same record.
+- `CheckViolationError: ... violates check constraint "ck_households_currency_is_usd"` — the test tried
+  to give the household another currency, and the *schema* refuses it: `IDN-R03` pins the household's row
+  to US dollars, so `VNM-R09`'s second half cannot be arranged end to end at all (below).
+- `422 ... "Expected UploadFile, received: <class 'str'>"` — a multipart part with no filename is parsed
+  by FastAPI as a form field, so a file with no name never reaches the act (below).
+- and, from the PayPal test the user's answer asked for, `assert 0 == 1` on the failed run: the tuple of
+  refusals was missing **three of PayPal's own** (`ActivityFileIsNotText`, `ActivityFileCannotBeRead`,
+  `ActivityFileHasNoColumns`), so a refused PayPal file recorded nothing. The tuple is nine now, and the
+  test that found it is the one that would have kept that hole open.
+
+**Four readings, each in the code's own docstrings, and none of them in the spec's words.**
+
+1. **The snapshot's day is the month's last day, and the month is the newest date the file states.** A
+   statement states no date beside either balance — the two records name no id, no date and no type — so
+   the day `SYN-R39` wants for the snapshot is read from the file's own activity. The approved page draws
+   *Balance on 31 Oct 2026* and the View page names *Newest month: October 2026* beside it, which is the
+   reading: the newest date a row states is the statement's month, that month's last day is the day the
+   balance is dated by, and a file that states a closing balance but no dated row writes no snapshot
+   rather than one filed under a month Spendle made up.
+2. **The snapshot's `taken_at` is the import's own time.** `SYN-R39` records the balance, its date and the
+   time of the sync; a statement states a date and no instant, so the instant Spendle read the file is the
+   honest answer, and `balance_date` is what `ACC-R14` orders an account's history by.
+3. **The report carries the balance facts and the page draws the sentence** — `snapshot_balance_minor` and
+   `snapshot_balance_date`, both nothing when no balance was kept. `VNM-R10` says *the report saying so*;
+   the approved sentence names the account (*as the balance of Alex's Venmo*), which the page reads for
+   itself as the PayPal import page already reads the account it feeds, so the report carries the two
+   facts and 24.5 draws the words.
+4. **A file with no name is named by the route, as phase 23 wrote it.** I first made the fallback each
+   service's own word (*Statement.CSV* for Venmo), and the run then showed the branch is unreachable: a
+   part with no filename is a form field, and FastAPI answers 422 before the act is called. Unreachable
+   code is not code this project keeps, so the per-service fallback went and `WITHOUT_A_NAME` stands as
+   `sync/api/importing.py` already had it. **`VNM-R09`'s second half is the same shape of fact:** the
+   household's row is pinned to US dollars by the schema, so no route and no test can make the household
+   the refusal is about — the rule's own test is 24.3's unit test of `check_the_households_currency`, and
+   what the integration test holds is the half a household can be in, with its row *being* where the
+   currency is read from (the new `Households.currency_of`).
+
+**Three things the approved Venmo pages draw differently, and 24.5 settles them.** None changes what this
+slice stores:
+
+- The history's failed row reads *VenmoStatement_October_2026.csv has no Status column. Spendle stored
+  nothing.*, where the run's own sentence is the refusal's approved one — *This file has no Status column
+  and no Amount (total) column. Download the statement again from Venmo with Download CSV. Spendle stored
+  nothing.* The run carries the refusal's sentence (`SYN-R49`), so the page draws that.
+- The history's successful row reads *Alex imported VenmoStatement_October_2026.csv. Spendle rejected 1
+  row, because its date has a different form.* The stored sentence is *Imported Statement_October_2026.csv
+  by Sam.*, which is `the_sentence_about_an_import`'s for both services (phase 23's decision, kept), and
+  the rejection clause is the page's own drawing of the run's `rejected` count — the record carries the
+  count and not the reason. The STE review rewrote those drawn words, and whether the *stored* sentence
+  becomes each service's own is 24.5's question, with the user's word if it needs one.
+- The View page draws *Added · Last import · Newest month · Balance on …*, and no *Last try*: the built
+  page draws *Last sync* and *Last try* for every connection, so 24.5 draws the Venmo page's four facts
+  and its own words.
+
+**The gate, run and passed.** `scripts/check.sh --no-specs`, the phase's own intermediate gate:
+
+```
+gate-24-4   exit=0 seconds=160   GATE PASSED
+            All checks passed! / Success: no issues found in 783 source files
+            2020 passed in 67.59s / 1 passed in 2.60s / 3 passed in 59.98s
+            Test Files 67 passed (67) / Tests 604 passed (604)
+            scenario coverage: no spec required; 544 scenario tests, no skipped test
+```
+
+The backend count moved 2002 → 2020, which is this slice's 18 tests and nothing else; the mypy count
+782 → 783 is the one new test file; and the coverage line moved 533 → 544, which is `VNM-S05` to `S15`
+named by their own tests at last. `venmo-24-4-green5` is the slice gate over all four files it touched:
+`exit=0`, `All checks passed!`, `Success: no issues found in 751 source files`, `71 passed in 9.75s`.
+
+**This note's own edits to `PLAN.md` came after the gate, so every test that reads the plan was run
+again over the final tree**, with the two files this slice's own tests live in:
+`venmo-24-4-final` → `finished name=venmo-24-4-final exit=0 seconds=30`, `All checks passed!`,
+`Success: no issues found in 751 source files`, `116 passed in 16.63s`.
+
+**Next:** slice 24.5 — the pages: the Venmo tile and page, **Import statement**, and View and Edit for a
+connection by file (`SYN-R54` to `SYN-R57`, `VNM-R14`), with the two mock differences 24.3 recorded and
+the three this note records. The server is ready for it: the preview carries the month and the two
+balances, the report carries the snapshot, and a refused file leaves the failed run its history draws.
+
+
+
+
 
