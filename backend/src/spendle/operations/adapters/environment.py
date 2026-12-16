@@ -48,6 +48,15 @@ class Settings(BaseModel):
     #: `specs/014-paypal.md` section 4. Off in every deployment and on only in the tests that
     #: reach a loopback server, so the two addresses above are the only ones a household calls.
     paypal_allow_local_addresses: bool = False
+    #: `PLD-R03`: which of Plaid's two environments is called, `production` or `sandbox`, or
+    #: nothing at all (nothing means production). Judged by `sync.domain.plaid.base_address` at
+    #: the composition root for the reason `paypal_api_base` is: the rule belongs to the sync
+    #: area, and an area's reader may not reach into another's domain. A value that is neither
+    #: refuses the start.
+    plaid_env: str | None = None
+    #: `PLD-R03`: the test-only exception, for the Plaid fake of `specs/016-plaid.md` section 4.
+    #: Off in every deployment; with it on, `PLAID_ENV` may hold the fake's loopback address.
+    plaid_allow_local_addresses: bool = False
     llm_base_url: str | None = None
     llm_model: str | None = None
     llm_daily_limit: int = 20
@@ -147,6 +156,11 @@ class Settings(BaseModel):
     @classmethod
     def _paypal_allow_local_addresses(cls, value: str) -> bool:
         return rules.check_flag(value, setting="PAYPAL_ALLOW_LOCAL_ADDRESSES")
+
+    @field_validator("plaid_allow_local_addresses", mode="before")
+    @classmethod
+    def _plaid_allow_local_addresses(cls, value: str) -> bool:
+        return rules.check_flag(value, setting="PLAID_ALLOW_LOCAL_ADDRESSES")
 
     @field_validator("llm_base_url", mode="before")
     @classmethod

@@ -98,6 +98,7 @@ from spendle.sync.application.scheduling import RunDailySyncs
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
 from spendle.sync.domain.paypal import LIVE_BASE, base_address
+from spendle.sync.domain.plaid import plaid_base
 from spendle.tags.adapters.on_categories import SqlChosenRowsTags, SqlTiedTags
 from spendle.tags.adapters.on_transactions import SqlTransactionTags
 
@@ -196,6 +197,10 @@ def build_the_days_work(
         allow_local_addresses=settings.paypal_allow_local_addresses,
         clock=clock,
     )
+    # `PLD-R03`: the day's Plaid reads go to the same one address the API process calls, judged
+    # by the same rule so the two processes refuse the same setting. The sync of slice 27.5 is
+    # handed the client; until then only the judgement is made.
+    plaid_base(settings.plaid_env, allow_local=settings.plaid_allow_local_addresses)
     # The insights area's engine (`007`, `INS-R09`): the five databases it reads through, each built
     # as the API process builds it, and the run itself over them.
     household_database = create_identity_database(

@@ -3469,7 +3469,7 @@ them. 27.9 runs `scripts/check.sh` with no flag.
 - [x] **27.1 The amendment applied to `000`, `003` and `009`, `specs/016-plaid.md` placed, D4 restated and
   the *Deliberately not added* row changed, and the pins moved (`SYN` + 6, `PLD` 24, total 547 → 577).
   Done on 2026-12-15.** See the 27.1 note.
-- [ ] **27.2 The Plaid fake and the client, RED first (`PLD-R03`, `PLD-S04`).**
+- [x] **27.2 The Plaid fake and the client, RED first (`PLD-R03`, `PLD-S04`). Done on 2026-12-15.** See the 27.2 note.
 - [ ] **27.3 The household's keys and the `PLAID` service: the tile, the limit of 10, the settings
   (`PLD-R01`, `R02`, `R04`; `PLD-S01` to `S03`, `S05`).**
 - [ ] **27.4 Link: the link token, the exchange, the connection made, update mode (`PLD-R05` to `R08`;
@@ -23773,3 +23773,53 @@ would fail its scenario-coverage step by design, because 30 new scenarios have n
 
 **Order of the phases.** Phase 27 goes first, so the count moved 547 → 577 here. Phase 26's slice 26.1 will
 move it 577 → 582.
+
+
+### Phase 27, slice 27.2 — the Plaid fake and the client, 2026-12-15
+
+**What was built.** `backend/tests/support/plaid_fake/` (`server.py`, `fixtures.py`, `__init__.py`): a real HTTPS
+server on a loopback address, as `paypal_fake` is, which reuses `paypal_fake`'s throwaway certificate. It answers
+the six paths the spec names (`/institutions/get`, `/link/token/create`, `/item/public_token/exchange`,
+`/transactions/sync` by cursor, `/accounts/get`, `/item/remove`) and `404` to any other. Its knobs: `errors[path]` and
+`always[path]` (an `error_code` with a status), `mutation_on_page` with `mutations`, `fail_page`, `malformed`,
+`delay`, `drops`, and `remove_status`. It records every request with its headers and parsed body. The application
+gained `sync/domain/plaid.py` (`base_address`, `plaid_base`, the two hosts), `sync/adapters/plaid.py`
+(`PlaidProvider`, `PlaidKeys`, `check_keys` and the one transport), `PlaidEnvNotAllowed` and `PlaidRefused` in
+`sync/domain/errors.py`, the settings `PLAID_ENV` and `PLAID_ALLOW_LOCAL_ADDRESSES` (reader, `.env.example`, both
+Compose services), and the judgement of `PLAID_ENV` where the API and the worker are built.
+
+**RED, recorded first.** `backend/tests/unit/sync/test_plaid_provider.py` (14 tests) before any application
+code: `s272-red` → `finished ... exit=2`, `ModuleNotFoundError: No module named 'spendle.sync.adapters.plaid'`,
+`1 error in 0.48s` at collection. The right reason: a missing module, not a typo in a test.
+
+**GREEN.** `scripts/check-slice.sh backend/tests/unit/sync/test_plaid_provider.py backend/tests/unit/test_compose.py
+backend/tests/unit/test_settings.py backend/tests/unit/test_layering.py` → `s272-green3`: `finished name=s272-green3
+exit=0 seconds=21`, ruff check and format clean, `mypy --strict: no issues found in 758 source files`, `66 passed in
+6.72s`. Two earlier runs failed on lint (`s272-green`, 23 line-length and one `S106`) and on one format check
+(`s272-green2`, two files); both were mine, and neither moved a test.
+
+**The full unit directory found two guards I had not run.** `s272-unit` → `finished name=s272-unit exit=1`,
+`2 failed, 1145 passed`: `test_plain_messages.py::test_the_mock_folders_this_pass_does_not_move_are_the_seven_section_8_names`
+(`phase-27-plaid` was in neither list) and `::test_the_screens_guard_watches_the_families_the_specs_define` (`PLD` was
+missing from the frontend's list). Both are guards that exist to fail when a folder or a family is added, and both
+failed for that reason. `DRAWN_MOCKS` gained `phase-27-plaid`, which makes the guard read the eleven approved pages
+for a rule number in their visible text, and it found none; `frontend/src/test/visibleText.ts` gained `"PLD"`.
+Then `s272-unit2` → `finished name=s272-unit2 exit=0 seconds=50`, `1147 passed, 1 warning in 44.09s`, and
+`s272-fe` (`scripts/check-slice.sh frontend/src/test/visibleText.test.ts`) → `exit=0`, `13 passed`.
+
+**Three edits to existing tests, all additions.** `test_compose.py` now also requires `PLAID_ENV` and
+`PLAID_ALLOW_LOCAL_ADDRESSES` in every application service and their defaults in the API; `test_settings.py` gained
+one row (`PLAID_ALLOW_LOCAL_ADDRESSES=maybe` refused); `test_plain_messages.py` gained the folder. No assertion
+was weakened.
+
+**What this slice does not prove.**
+- **The keys-check call is my choice.** `PLD-R01` says *exactly one call* and names no path. I used
+  `/institutions/get` (`count` 1, `country_codes` `US`), which any pair of keys may call. It is proved against the
+  fake only. **The 27.9 manual check against a real Trial team must confirm that real Plaid answers it, and that a
+  wrong secret answers `INVALID_API_KEYS`.** If it does not, the path moves and one constant changes.
+- **`PLD-S04`'s start-refusal is proved on `build`**, which `plaid_base` is called from. The worker's copy of the
+  call is not run by a test in this slice.
+- **Nothing uses `PlaidProvider` yet.** The API and the worker judge the setting and hand the client to no use
+  case; 27.3 does. The judgement's return value is discarded on purpose for now.
+- `PLD-R02` (nothing secret in a log or a refusal) is only touched: `PlaidKeys.__repr__` says nothing and no
+  refusal sentence holds a key, each tested; the database, log and audit half is `PLD-S03`, slice 27.3.

@@ -32,6 +32,7 @@ export const SPEC_FAMILIES = [
   "LLM",
   "NAV",
   "OPS",
+  "PLD",
   "PPL",
   "SPD",
   "SYN",

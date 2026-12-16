@@ -799,3 +799,39 @@ class AStatementRowCannotBeStored(ValidationFailed):
     """
 
     code = "statement_row_cannot_be_stored"
+
+
+class PlaidEnvNotAllowed(ValidationFailed):
+    """`PLD-R03`: a `PLAID_ENV` that is neither of Plaid's two environments.
+
+    Like `PayPalBaseNotAllowed`, this is about a deployment's own setting rather than anything a
+    member entered, so it names the setting and the value before any request is made. It is a
+    validation failure, because the remedy is a different value in the same setting.
+    """
+
+    code = "plaid_env_not_allowed"
+    field = "plaid_env"
+
+    def __init__(self, *, setting: str, allowed: tuple[str, ...]) -> None:
+        names = " or ".join(allowed)
+        super().__init__(
+            f"PLAID_ENV must be {names}, and it is {setting!r}, so no request was made."
+        )
+        self.setting = setting
+        self.allowed = allowed
+
+
+class PlaidRefused(ProviderRefused):
+    """`PLD-R18`: Plaid answered an error, and its `error_code` is what says what follows.
+
+    Plaid's own advice is that `error_message` "may change over time and is not safe for
+    programmatic use" while `error_code` is, so the code crosses unchanged and the sync reads
+    it. The sentence names the code and nothing else Plaid sent: a refusal is one of the five
+    places `SYN-R11` forbids a secret, and a message Plaid wrote is not Spendle's to repeat.
+    """
+
+    code = "plaid_refused"
+
+    def __init__(self, status: int, *, error_code: str) -> None:
+        super().__init__(status, sentence=f"Plaid refused the request: {error_code}.")
+        self.error_code = error_code

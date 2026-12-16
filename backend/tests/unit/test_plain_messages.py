@@ -102,6 +102,7 @@ DRAWN_MOCKS: Final = (
     "phase-23-paypal",
     "phase-24-venmo",
     "phase-25-wallet-mapping",
+    "phase-27-plaid",
 )
 
 #: The folders section 8 leaves alone. `phase-12` and `phase-14` carry rule numbers in their own

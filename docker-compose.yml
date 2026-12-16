@@ -111,6 +111,9 @@ services:
       # to that).
       PAYPAL_API_BASE: ${PAYPAL_API_BASE:-}
       PAYPAL_ALLOW_LOCAL_ADDRESSES: ${PAYPAL_ALLOW_LOCAL_ADDRESSES:-0}
+      # `PLD-R03`: Plaid's environment (empty is production) and the switch only the tests turn on.
+      PLAID_ENV: ${PLAID_ENV:-}
+      PLAID_ALLOW_LOCAL_ADDRESSES: ${PLAID_ALLOW_LOCAL_ADDRESSES:-0}
       API_BIND: ${API_BIND:-0.0.0.0}
     depends_on:
       postgres:
@@ -158,6 +161,9 @@ services:
       # API is, in the same form — the one address, and the switch only the tests turn on.
       PAYPAL_API_BASE: ${PAYPAL_API_BASE:-}
       PAYPAL_ALLOW_LOCAL_ADDRESSES: ${PAYPAL_ALLOW_LOCAL_ADDRESSES:-0}
+      # `PLD-R03`: Plaid's environment (empty is production) and the switch only the tests turn on.
+      PLAID_ENV: ${PLAID_ENV:-}
+      PLAID_ALLOW_LOCAL_ADDRESSES: ${PLAID_ALLOW_LOCAL_ADDRESSES:-0}
     volumes:
       # The backups outlive the container and can be copied off the machine; the image makes the
       # directory belong to the user the container runs as, so a fresh volume needs no host chown.

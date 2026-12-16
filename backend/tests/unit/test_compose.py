@@ -33,7 +33,9 @@ _IMAGE = re.compile(r"^\s*image:\s*(\S+)\s*$", re.MULTILINE)
 PAYPAL_SETTINGS = ("PAYPAL_API_BASE", "PAYPAL_ALLOW_LOCAL_ADDRESSES")
 #: The switches of `SYN-R03` and `PPL-R03` that a container is given, the SimpleFIN one included
 #: because it is the same promise about the same kind of setting and it is passed on the same way.
-LOCAL_ADDRESSES_SETTINGS = ("SIMPLEFIN_ALLOW_LOCAL_ADDRESSES", *PAYPAL_SETTINGS)
+#: `PLD-R03`: the two settings a household points Spendle at Plaid with, or the tests at the fake.
+PLAID_SETTINGS = ("PLAID_ENV", "PLAID_ALLOW_LOCAL_ADDRESSES")
+LOCAL_ADDRESSES_SETTINGS = ("SIMPLEFIN_ALLOW_LOCAL_ADDRESSES", *PAYPAL_SETTINGS, *PLAID_SETTINGS)
 
 
 def service_blocks() -> dict[str, str]:
@@ -143,7 +145,7 @@ def test_the_application_services_are_given_the_settings_that_point_it_at_a_prov
             continue
         missing = set(LOCAL_ADDRESSES_SETTINGS) - the_service_environment(block)
         assert not missing, f"{name} is not given {', '.join(sorted(missing))}"
-        for setting in PAYPAL_SETTINGS:
+        for setting in (*PAYPAL_SETTINGS, *PLAID_SETTINGS):
             taken_from_env = re.search(rf"^      {setting}: \$\{{{setting}:-", block, re.MULTILINE)
             assert taken_from_env is not None, f"{name} does not take {setting} from .env"
 
@@ -154,6 +156,11 @@ def test_the_application_services_are_given_the_settings_that_point_it_at_a_prov
     )
     assert "PAYPAL_ALLOW_LOCAL_ADDRESSES: ${PAYPAL_ALLOW_LOCAL_ADDRESSES:-0}" in api, (
         "the API's test-only switch does not default to off"
+    )
+    # `PLD-R03`: the same two promises for Plaid, whose empty environment is production.
+    assert "PLAID_ENV: ${PLAID_ENV:-}" in api, "the API's PLAID_ENV has another default"
+    assert "PLAID_ALLOW_LOCAL_ADDRESSES: ${PLAID_ALLOW_LOCAL_ADDRESSES:-0}" in api, (
+        "the API's Plaid test-only switch does not default to off"
     )
 
 

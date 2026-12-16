@@ -354,6 +354,7 @@ from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
 from spendle.sync.application.venmo import AddVenmoConnection
 from spendle.sync.domain.paypal import LIVE_BASE, base_address
+from spendle.sync.domain.plaid import plaid_base
 from spendle.tags.adapters.database import SqlDatabase as TagsDatabase
 from spendle.tags.adapters.database import create_database as create_tags_database
 from spendle.tags.adapters.exporting import SqlTheTagFiles, TheTagsAnExportHolds
@@ -535,6 +536,12 @@ def build(
         allow_local_addresses=settings.paypal_allow_local_addresses,
         clock=clock,
     )
+    # `PLD-R03`: the one address Plaid is called at, judged by the same kind of rule. A
+    # `PLAID_ENV` that is neither `production` nor `sandbox` stops the start naming the setting,
+    # unless the test-only exception of `specs/016-plaid.md` section 4 is on, which is off in
+    # every deployment. Only the judgement is made here: the first use case that calls Plaid
+    # (slice 27.3) is handed the client.
+    plaid_base(settings.plaid_env, allow_local=settings.plaid_allow_local_addresses)
     # The insights area's own transaction (`007`, 7.4g1). Four answers come in from other areas —
     # the categories area's record of the name setup gave the fees category (`CAT-R37`, `INS-R20`),
     # the accounts and bills areas' answers about which of a finding's rows this member may read
