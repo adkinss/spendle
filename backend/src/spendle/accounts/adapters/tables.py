@@ -246,6 +246,10 @@ transactions = sa.Table(
     # travel together — the member id is never stored on a row with no file, or the other way round.
     sa.Column("import_file_name", sa.Text, nullable=True),
     sa.Column("imported_by_member_id", sa.Uuid(as_uuid=False), nullable=True),
+    # `ACC-R18`, `ACC-R80`: the bank's later word about a synced row, and when a sync saw it. Only a
+    # sync writes either, and the two travel together.
+    sa.Column("bank_mark", sa.Text, nullable=True),
+    sa.Column("bank_marked_at", sa.DateTime(timezone=True), nullable=True),
     # The non-blank rule is the part of `ACC-R19` every origin shares, and it is what makes
     # `ACC-R43`'s rejected row unstoreable. The 1-to-200-character cap is `ACC-R19`'s own and
     # arrives with manual entry in slice 2.4.
@@ -273,6 +277,15 @@ transactions = sa.Table(
         "import_file_name IS NULL OR origin = 'IMPORT'",
         name="a_file_name_comes_from_an_import",
     ),
+    sa.CheckConstraint(
+        "bank_mark IS NULL OR bank_mark IN ('CHANGED', 'WITHDRAWN')",
+        name="bank_mark_is_one_of_two",
+    ),
+    sa.CheckConstraint(
+        "(bank_mark IS NULL) = (bank_marked_at IS NULL)",
+        name="a_mark_and_its_time_travel_together",
+    ),
+    sa.CheckConstraint("bank_mark IS NULL OR origin = 'SYNC'", name="only_a_synced_row_is_marked"),
     sa.CheckConstraint(
         f"import_file_name IS NULL OR {not_blank('import_file_name')}",
         name="import_file_name_is_not_blank",

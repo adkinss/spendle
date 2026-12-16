@@ -37,6 +37,7 @@ from spendle.sync.domain.mapping import (
     is_no_longer_reported,
     last_word_of,
     mapping_of,
+    require_a_kind_that_maps,
     require_a_mapping_to_remove,
     require_mappable,
     require_no_duplicate,
@@ -187,6 +188,7 @@ class MapReportedAccount:
                 repositories, connection=connection, reported_account_id=reported_account_id
             )
             require_mappable(account)
+            require_a_kind_that_maps(account)
             require_the_households_currency(account)
             require_no_duplicate(
                 account,

@@ -16,17 +16,28 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from datetime import date
 from typing import Any
 
 import httpx
 
 from spendle.sync.domain.errors import (
+    PlaidDataKeptChanging,
     PlaidEnvNotAllowed,
     PlaidRefused,
     ProviderAnswerUnreadable,
     ProviderUnreachable,
 )
-from spendle.sync.domain.plaid import HOSTS, PlaidAccount, PlaidExchange, PlaidKeys
+from spendle.sync.domain.plaid import (
+    HOSTS,
+    NO_CURRENCY,
+    RESTARTS,
+    PlaidAccount,
+    PlaidChanges,
+    PlaidExchange,
+    PlaidKeys,
+    PlaidTransaction,
+)
 
 #: `PLD-R01`: the call the keys are checked with. It lists one institution, which every pair of keys
 #: may do, so a refusal here is a refusal of the keys and of nothing else.
@@ -34,6 +45,11 @@ KEYS_PATH = "/institutions/get"
 #: `PLD-R07`, `PLD-R11`: the exchange of a public token, and the read of an Item's accounts.
 EXCHANGE_PATH = "/item/public_token/exchange"
 ACCOUNTS_PATH = "/accounts/get"
+#: `PLD-R09`, `PLD-R10`: the call a page is read with, the page size asked, and the error code that
+#: says the bank's data moved while the pages were being read.
+SYNC_PATH = "/transactions/sync"
+PAGE_SIZE = 500
+MUTATION_CODE = "TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION"
 #: `PLD-R05`, `PLD-R06`: the call a link token is made with, and what the token asks Link for.
 LINK_CALL_PATH = "/link/token/create"
 CLIENT_NAME = "Spendle"
@@ -123,6 +139,59 @@ class PlaidProvider:
             raise ProviderAnswerUnreadable("the answer holds no accounts")
         return tuple(_account(one) for one in held)
 
+    async def changes(
+        self, keys: PlaidKeys, access_token: str, *, cursor: str | None
+    ) -> PlaidChanges:
+        """`PLD-R09`, `PLD-R10`: every page from `cursor`, and nothing returned until the last.
+
+        The pages are followed by the cursor each answer carries, until one says `has_more` is
+        false. A page that answers the mutation error discards every page held and starts again
+        from the cursor the read began with, at most `RESTARTS` times; the next such answer is
+        `PlaidDataKeptChanging`, which fails the run (`PLD-S13`). Any other refusal crosses as
+        it came, so `PLD-R18` reads it.
+        """
+        restarts = 0
+        while True:
+            try:
+                return await self._read_every_page(keys, access_token, cursor=cursor)
+            except PlaidRefused as refused:
+                if refused.error_code != MUTATION_CODE:
+                    raise
+                if restarts >= RESTARTS:
+                    raise PlaidDataKeptChanging() from refused
+                restarts += 1
+
+    async def _read_every_page(
+        self, keys: PlaidKeys, access_token: str, *, cursor: str | None
+    ) -> PlaidChanges:
+        """One read from `cursor` to the last page, held in memory until it is whole (`PLD-R09`)."""
+        added: list[PlaidTransaction] = []
+        modified: list[str] = []
+        removed: list[str] = []
+        asking = cursor
+        while True:
+            body: dict[str, Any] = {"access_token": access_token, "count": PAGE_SIZE}
+            if asking:
+                body["cursor"] = asking
+            answer = await self._post(SYNC_PATH, keys, body)
+            added.extend(_transaction(one) for one in _list_of(answer, "added"))
+            modified.extend(_id_of(one) for one in _list_of(answer, "modified"))
+            removed.extend(_id_of(one) for one in _list_of(answer, "removed"))
+            next_cursor = answer.get("next_cursor")
+            if not isinstance(next_cursor, str) or not next_cursor:
+                raise ProviderAnswerUnreadable("the answer holds no cursor")
+            asking = next_cursor
+            has_more = answer.get("has_more")
+            if not isinstance(has_more, bool):
+                raise ProviderAnswerUnreadable("the answer does not say whether more follows")
+            if not has_more:
+                return PlaidChanges(
+                    added=tuple(added),
+                    modified=tuple(modified),
+                    removed=tuple(removed),
+                    cursor=next_cursor,
+                )
+
     def _refuse_a_base_the_rule_does_not_allow(self) -> None:
         """`PLD-R03`: with the test-only setting off, only Plaid's two hosts may be called.
 
@@ -180,6 +249,58 @@ def _read(answer: httpx.Response) -> dict[str, Any]:
     if not answer.is_success:
         raise PlaidRefused(answer.status_code, error_code=str(held.get("error_code") or ""))
     return held
+
+
+def _list_of(answer: Mapping[str, Any], name: str) -> list[object]:
+    """`SYN-R43`: one list of a page, or the refusal to read a page that has none."""
+    held = answer.get(name)
+    if not isinstance(held, list):
+        raise ProviderAnswerUnreadable(f"the answer holds no {name} list")
+    return held
+
+
+def _id_of(one: object) -> str:
+    """`PLD-R16`: the transaction id an entry of `modified` or `removed` names."""
+    held = one.get("transaction_id") if isinstance(one, dict) else None
+    if not isinstance(held, str) or not held:
+        raise ProviderAnswerUnreadable("an entry holds no transaction id")
+    return held
+
+
+def _transaction(one: object) -> PlaidTransaction:
+    """`PLD-R13` to `PLD-R15`: one `added` entry, or the refusal to read an answer that is not one.
+
+    The amount is kept as the text Plaid wrote, so `SPD-R02` has one rounding rule; a number that
+    is not one is read as text that is not an amount and the sync counts the row as rejected.
+    The currency is the ISO code, else the unofficial one, else `XXX`, so a row that names none is
+    refused by the same rule as a row in another currency (`PLD-R15`).
+    """
+    if not isinstance(one, dict):
+        raise ProviderAnswerUnreadable("a transaction is not an object")
+    transaction_id = one.get("transaction_id")
+    account_id = one.get("account_id")
+    posted = one.get("date")
+    if not isinstance(transaction_id, str) or not transaction_id:
+        raise ProviderAnswerUnreadable("a transaction holds no id")
+    if not isinstance(account_id, str) or not account_id:
+        raise ProviderAnswerUnreadable("a transaction holds no account")
+    try:
+        on = date.fromisoformat(str(posted))
+    except ValueError as failure:
+        raise ProviderAnswerUnreadable("a transaction holds no date") from failure
+    merchant = one.get("merchant_name")
+    currency = one.get("iso_currency_code") or one.get("unofficial_currency_code")
+    amount = one.get("amount")
+    return PlaidTransaction(
+        transaction_id=transaction_id,
+        account_id=account_id,
+        amount="" if amount is None or isinstance(amount, bool) else str(amount),
+        on=on,
+        name=str(one.get("name") or ""),
+        merchant_name=merchant if isinstance(merchant, str) and merchant.strip() else None,
+        pending=one.get("pending") is True,
+        currency=str(currency or NO_CURRENCY),
+    )
 
 
 def _account(one: object) -> PlaidAccount:

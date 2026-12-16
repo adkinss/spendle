@@ -15,21 +15,28 @@ A **balance** is one row per account per day (`ACC-R14`), and its write is one c
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime
 
+import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from spendle.accounts.adapters import tables
 from spendle.accounts.adapters.snapshots import SqlBalanceSnapshots
 from spendle.accounts.adapters.transactions import SqlTransactions
 from spendle.accounts.domain.transactions import Origin, new_transaction
 from spendle.shared.domain.categorisation import CategorySource
 from spendle.shared.domain.money import Money
 
+#: `ACC-R80`: the word that wins over the other.
+WITHDRAWN = "WITHDRAWN"
+
 
 class SqlSyncedRows:
     """What a sync writes into this area, on the sync's own transaction."""
 
     def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
         self._transactions = SqlTransactions(connection)
         self._snapshots = SqlBalanceSnapshots(connection)
 
@@ -83,6 +90,42 @@ class SqlSyncedRows:
             excluded_from_reports=left_out_of_reports,
         )
         return await self._transactions.store(row)
+
+    async def mark(
+        self, *, account_id: str, source_ids: Sequence[str], mark: str, at: datetime
+    ) -> int:
+        """`ACC-R80`, `PLD-R16`: the bank's later word on rows the account holds, and how many held.
+
+        Only a row of origin `SYNC` the account holds under one of these source ids is touched, and
+        only its two mark columns: nothing a member set is read or written (`SPD-R18`). `WITHDRAWN`
+        wins over `CHANGED` and a row keeps the time of the first word it was given, so a row that
+        already says `WITHDRAWN` is left exactly as it is. The answer is the number of rows the
+        account holds under these ids, which is what the run counts, whether or not a mark moved.
+        """
+        asked = list(source_ids)
+        if not asked:
+            return 0
+        held = tables.transactions
+        found = await self._connection.execute(
+            sa.select(held.c.id, held.c.bank_mark).where(
+                held.c.account_id == account_id,
+                held.c.origin == Origin.SYNC.value,
+                held.c.source_id.in_(asked),
+            )
+        )
+        rows = list(found.mappings())
+        moves = [
+            row["id"]
+            for row in rows
+            if row["bank_mark"] is None or (mark == WITHDRAWN and row["bank_mark"] != WITHDRAWN)
+        ]
+        if moves:
+            await self._connection.execute(
+                sa.update(held)
+                .where(held.c.id.in_(moves))
+                .values(bank_mark=mark, bank_marked_at=at)
+            )
+        return len(rows)
 
     async def record_balance(
         self,

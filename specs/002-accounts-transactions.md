@@ -141,7 +141,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   (`SPD-R04`), a signed amount in minor units (`SPD-R03`), a description, an optional payee, an
   optional note, an optional category, an origin (`MANUAL` | `IMPORT` | `SYNC`), an optional source
   id, an optional fingerprint, a "leave out of reports" flag, a creation time, and a deleted marker
-  (`SPD-R05`, `SPD-R16`).
+  (`SPD-R05`, `SPD-R16`). *(Amended on 2026-12-16 by
+  `docs/amendments/002-accounts-transactions-a-row-the-bank-changed-or-withdrew.md`, which added an
+  optional bank mark: `CHANGED` or `WITHDRAWN`, with the time a sync saw it: `ACC-R80`.)*
 - **ACC-R19** A manual transaction SHALL require an account, a date, a non-zero amount and a
   description of 1 to 200 characters.
 - **ACC-R20** A member SHALL be able to create, edit and delete a manual transaction they may see. A
@@ -240,6 +242,15 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   gives a transaction. The read SHALL be refused as if the link did not exist when no link has that id, and
   the same way when the viewer may not read either of the two accounts (`ACC-R11`, `ACC-R37`).
   *(Added on 2026-12-13 by the same amendment.)*
+- **ACC-R80** A sync SHALL set the bank mark of a row of origin `SYNC`, and SHALL set nothing else on that
+  row (`SPD-R18`, `ACC-R21`, `ACC-R22`). `WITHDRAWN` SHALL win over `CHANGED`: a row marked `WITHDRAWN` SHALL
+  NOT go back to `CHANGED`, and a second mark of the same word SHALL keep the first time. No member and no
+  import SHALL be able to set, change or clear the mark. A read of a row SHALL carry the mark and its time,
+  and a row with none SHALL carry none. The row's page SHALL say, for `CHANGED`: *The bank changed this
+  transaction after Spendle stored it. Spendle kept your version. Your category, payee and note stay as
+  they are.* and for `WITHDRAWN`: *The bank withdrew this transaction after Spendle stored it. Spendle kept
+  it. Delete it yourself if it is wrong.* *(Added on 2026-12-16 by
+  `docs/amendments/002-accounts-transactions-a-row-the-bank-changed-or-withdrew.md`.)*
 
 ### 3.6 Splits
 
@@ -667,3 +678,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   either of them, THEN the link still stands and a confirmation names the act; and WHEN the
   confirmation's own press is made, THEN the link is gone and both transactions stay. *(Added on
   2026-12-12 by the same amendment.)*
+- **ACC-S85** *(R18, R80)* GIVEN a stored row of origin `SYNC` whose category, payee and note a member set,
+  WHEN a sync marks it `CHANGED` and later `WITHDRAWN`, THEN its date, amount, description, category, payee
+  and note are unchanged and its read carries `WITHDRAWN` and the time of that mark; and WHEN a later sync
+  names it as `CHANGED` again, THEN the mark stays `WITHDRAWN`; and GIVEN a member's own edit of the row,
+  THEN the mark is not among the fields it may change. *(Added on 2026-12-16 by
+  `docs/amendments/002-accounts-transactions-a-row-the-bank-changed-or-withdrew.md`.)*

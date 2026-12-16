@@ -291,6 +291,12 @@ REPORTED_ACCOUNT_FACTS = {
     "spendle_account_id",
     "state",
     "reported_at",
+    # `PLD-R12`, added by `0034` on 2026-12-16: what Plaid tells of an account beyond the four of
+    # `SYN-R14`, which the twin rule of `SYN-R19` reads.
+    "institution",
+    "mask",
+    "kind",
+    "subtype",
 }
 RUN_FACTS = {
     "id",
@@ -303,6 +309,9 @@ RUN_FACTS = {
     "transactions_duplicate",
     "transactions_rejected",
     "snapshots_written",
+    # `PLD-R16`, added by `0034`: the rows the bank changed or withdrew after Spendle stored them.
+    "changed_at_bank",
+    "withdrawn_at_bank",
     "error_text",
 }
 

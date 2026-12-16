@@ -153,6 +153,8 @@ class TransactionFacts(BaseModel):
     paid_through: PaidThroughEndFacts | None
     import_file_name: str | None
     imported_by_member_id: str | None
+    bank_mark: str | None
+    bank_marked_at: str | None
 
 
 class TransactionsFacts(BaseModel):
@@ -505,6 +507,8 @@ def transaction_facts(row: Transaction) -> TransactionFacts:
         ),
         import_file_name=row.import_file_name,
         imported_by_member_id=row.imported_by_member_id,
+        bank_mark=row.bank_mark,
+        bank_marked_at=None if row.bank_marked_at is None else instant(row.bank_marked_at),
     )
 
 

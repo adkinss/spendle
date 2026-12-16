@@ -48,13 +48,16 @@ from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.connections import (
     Attempt,
     attempt_with,
+    institution_of,
     the_connection,
+    the_plaid_read,
     what_the_source_reported,
 )
 from spendle.sync.application.ports import (
     BankProvider,
     Database,
     PayPal,
+    Plaid,
     Repositories,
     TheInsightsRun,
 )
@@ -95,7 +98,8 @@ class SyncedAccount:
     """
 
     account_id: str
-    balance: Money
+    #: Nothing when the source stated none (`PLD-R11`): the rows are stored and no snapshot is.
+    balance: Money | None
     balance_date: date
     taken_at: datetime
     transactions: tuple[SyncedTransaction, ...] = ()
@@ -179,7 +183,7 @@ def what_the_sync_stores(
         row = synced.get(answer.id)
         if row is None or row.spendle_account_id is None:
             continue
-        rows, refused = _the_rows_of(
+        rows, refused, row_currencies = _the_rows_of(
             answer.transactions,
             connection=connection,
             account_id=row.spendle_account_id,
@@ -188,10 +192,12 @@ def what_the_sync_stores(
             clock=clock,
         )
         rejected += refused
+        rejected_for_currency += len(row_currencies)
+        other_currencies.extend(row_currencies)
         accounts.append(
             SyncedAccount(
                 account_id=row.spendle_account_id,
-                balance=money_of(answer.balance),
+                balance=money_of(answer.balance) if answer.balance.strip() else None,
                 balance_date=posted_date_of(answer.balance_date, zone=zone),
                 taken_at=answer.balance_date,
                 transactions=rows,
@@ -201,7 +207,7 @@ def what_the_sync_stores(
         None
         if rejected_for_currency == 0
         else paypal.the_sentence_about_other_currencies(
-            rows=rejected_for_currency, currencies=other_currencies
+            rows=rejected_for_currency, currencies=list(dict.fromkeys(other_currencies))
         )
     )
     return WhatTheAnswerStores(accounts=tuple(accounts), rejected=rejected, sentence=sentence)
@@ -243,9 +249,9 @@ def _the_rows_of(
     zone: str,
     at: datetime,
     clock: Clock,
-) -> tuple[tuple[SyncedTransaction, ...], int]:
-    """`SYN-R36`, `SYN-R37`, `SYN-S38`, `PPL-R12`, `PPL-R14`: one account's rows, and how many were
-    refused.
+) -> tuple[tuple[SyncedTransaction, ...], int, list[str]]:
+    """`SYN-R36`, `SYN-R37`, `SYN-S38`, `PPL-R12`, `PPL-R14`, `PLD-R15`: one account's rows, how
+    many were refused, and the currency of each row refused for it.
 
     A row is refused rather than raised: an amount of zero (`ACC-R26`), an amount that is not a
     number (`SPD-R02`) and a description of nothing are all counted and passed over, so one bad
@@ -260,8 +266,16 @@ def _the_rows_of(
     """
     rows: list[SyncedTransaction] = []
     refused = 0
+    other_row_currencies: list[str] = []
     for one in transactions:
         if not may_be_stored(one.status):
+            continue
+        # `PLD-R15`: a row in a currency other than the household's is counted and passed over, and
+        # its currency is named in the run's sentence. Only a service that states a currency for
+        # each row reaches this.
+        if one.currency is not None and not mapping.is_the_households_currency(one.currency):
+            refused += 1
+            other_row_currencies.append(one.currency)
             continue
         try:
             made = [
@@ -280,7 +294,7 @@ def _the_rows_of(
             refused += 1
             continue
         rows.extend(made)
-    return tuple(rows), refused
+    return tuple(rows), refused, other_row_currencies
 
 
 def the_matchable_row(row: SyncedTransaction) -> MatchableRow:
@@ -320,6 +334,7 @@ class SynchroniseConnection:
         database: Database,
         provider: BankProvider,
         paypal: PayPal,
+        plaid: Plaid,
         clock: Clock,
         sleeper: Sleeper = wait_for,
         insights: TheInsightsRun,
@@ -327,6 +342,7 @@ class SynchroniseConnection:
         self._database = database
         self._provider = provider
         self._paypal = paypal
+        self._plaid = plaid
         self._clock = clock
         self._sleeper = sleeper
         self._insights = insights
@@ -368,6 +384,7 @@ class SynchroniseConnection:
                 zone=zone,
             )
             stored = await repositories.connections.access_url(connection.id)
+            plaid_read = await the_plaid_read(repositories, connection, pages=True)
             reported_rows = await repositories.reported.all_for(connection.id)
             synced = {row.source_account_id: row for row in reported_rows if row.is_synced}
             # `SYN-R41`: the source's own ids for this connection, which is how an answer's error
@@ -386,8 +403,11 @@ class SynchroniseConnection:
                 stored,
                 bank=self._provider,
                 paypal=self._paypal,
+                plaid=self._plaid,
+                plaid_read=plaid_read,
                 since=window.since,
                 until=window.until,
+                now=self._clock.now(),
             ),
             sleeper=self._sleeper,
         )
@@ -408,6 +428,7 @@ class SynchroniseConnection:
                 attempt=attempt,
                 connection=connection,
                 what=what,
+                synced=synced,
                 started_at=started_at,
                 ended_at=ended_at,
             )
@@ -474,6 +495,47 @@ class SynchroniseConnection:
             )
         return attempt, what
 
+    async def _what_the_bank_said_later(
+        self,
+        repositories: Repositories,
+        *,
+        attempt: Attempt,
+        connection: Connection,
+        synced: Mapping[str, mapping.ReportedAccount],
+        at: datetime,
+    ) -> tuple[int, int]:
+        """`PLD-R09`, `PLD-R16`, `ACC-R80`: the cursor kept, and the two counts of the bank's word.
+
+        Only a Plaid read has changes. The new cursor is written in the run's own transaction, so
+        what a run stored and where the next one starts commit together (`PLD-R09`). `modified` and
+        `removed` are never applied (`SYN-R40`, `SYN-R44`): each id a mapped account holds is
+        marked, and counted, and an id Spendle never stored changes nothing and counts nothing
+        (`PLD-R13`). `removed` is marked after `modified` so that a row named by both ends
+        `WITHDRAWN`.
+        """
+        changes = attempt.changes
+        if changes is None:
+            return 0, 0
+        await repositories.plaid_items.save_cursor(connection.id, cursor=changes.cursor)
+        changed = 0
+        withdrawn = 0
+        for row in synced.values():
+            if row.spendle_account_id is None:
+                continue
+            changed += await repositories.synced.mark(
+                account_id=row.spendle_account_id,
+                source_ids=changes.modified,
+                mark="CHANGED",
+                at=at,
+            )
+            withdrawn += await repositories.synced.mark(
+                account_id=row.spendle_account_id,
+                source_ids=changes.removed,
+                mark="WITHDRAWN",
+                at=at,
+            )
+        return changed, withdrawn
+
     async def _record_the_run(
         self,
         repositories: Repositories,
@@ -482,6 +544,7 @@ class SynchroniseConnection:
         attempt: Attempt,
         connection: Connection,
         what: WhatTheAnswerStores,
+        synced: Mapping[str, mapping.ReportedAccount],
         started_at: datetime,
         ended_at: datetime,
     ) -> SyncRun:
@@ -507,6 +570,7 @@ class SynchroniseConnection:
 
         added = 0
         duplicates = 0
+        snapshots = 0
         stored: list[MatchableRow] = []
         for account in what.accounts:
             for row in account.transactions:
@@ -539,6 +603,9 @@ class SynchroniseConnection:
                     stored.append(the_matchable_row(row))
                 else:
                     duplicates += 1
+            if account.balance is None:
+                continue
+            snapshots += 1
             await repositories.synced.record_balance(
                 id=new_id(self._clock),
                 account_id=account.account_id,
@@ -554,10 +621,17 @@ class SynchroniseConnection:
         # the account already had pays nothing: it was given to the matcher when it was first
         # stored.
         await repositories.bill_matching.match(stored, household_id=connection.household_id)
+        changed, withdrawn = await self._what_the_bank_said_later(
+            repositories, attempt=attempt, connection=connection, synced=synced, at=ended_at
+        )
         await repositories.reported.record(
             connection.id,
             accounts=what_the_source_reported(
-                attempt.reported, connection_id=connection.id, at=ended_at, clock=self._clock
+                attempt.reported,
+                connection_id=connection.id,
+                at=ended_at,
+                clock=self._clock,
+                institution=institution_of(connection),
             ),
         )
         run = SyncRun.succeeded(
@@ -570,7 +644,9 @@ class SynchroniseConnection:
                 updated=0,
                 duplicate=duplicates,
                 rejected=what.rejected,
-                snapshots=len(what.accounts),
+                snapshots=snapshots,
+                changed_at_bank=changed,
+                withdrawn_at_bank=withdrawn,
             ),
             # `PPL-R16`: a success with something to say about what it did not store says it here,
             # which is the record's one place for words (`SYN-R49`). Nothing for most runs.

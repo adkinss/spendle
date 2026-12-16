@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,12 @@ class ReportedTransaction:
     status: str | None = None
     event_code: str | None = None
     fee: str | None = None
+    #: `PLD-R14`: the calendar date as the source wrote it, which needs no conversion to the
+    #: household's zone (`SYN-R35` reads an instant, and Plaid sends a date). Nothing for the
+    #: services that send an instant.
+    on: date | None = None
+    #: `PLD-R15`: the code of the row's own currency, for a service that states one for each row.
+    currency: str | None = None
 
 
 @dataclass(frozen=True)
@@ -68,6 +74,12 @@ class ReportedAccount:
     balance: str
     balance_date: datetime
     transactions: tuple[ReportedTransaction, ...] = ()
+    #: `PLD-R12`: the facts a service gives of an account beyond the four of `SYN-R14`, read by
+    #: `SYN-R19`'s twin rule and by the form. Nothing for a service that gives none.
+    institution: str | None = None
+    mask: str | None = None
+    kind: str | None = None
+    subtype: str | None = None
 
 
 @dataclass(frozen=True)

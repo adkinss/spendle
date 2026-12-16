@@ -69,6 +69,8 @@ class SqlSyncRuns:
                 transactions_duplicate=run.counts.duplicate,
                 transactions_rejected=run.counts.rejected,
                 snapshots_written=run.counts.snapshots,
+                changed_at_bank=run.counts.changed_at_bank,
+                withdrawn_at_bank=run.counts.withdrawn_at_bank,
                 error_text=run.error_text,
             )
         )
@@ -130,6 +132,8 @@ def _a_run(row: RowMapping) -> SyncRun:
             duplicate=row["transactions_duplicate"],
             rejected=row["transactions_rejected"],
             snapshots=row["snapshots_written"],
+            changed_at_bank=row["changed_at_bank"],
+            withdrawn_at_bank=row["withdrawn_at_bank"],
         ),
         error_text=row["error_text"],
     )

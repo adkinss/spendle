@@ -91,6 +91,7 @@ from spendle.shared.domain.log_detail import LogDetail
 from spendle.sync.adapters.database import create_database as create_sync_database
 from spendle.sync.adapters.insights import LastSyncForTheInsights
 from spendle.sync.adapters.paypal import PayPalProvider
+from spendle.sync.adapters.plaid import PlaidProvider
 from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.application.retrying import Sleeper, wait_for
@@ -198,11 +199,13 @@ def build_the_days_work(
         clock=clock,
     )
     # `PLD-R03`: the day's Plaid reads go to the same one address the API process calls, judged
-    # by the same rule so the two processes refuse the same setting. The sync of slice 27.5 is
-    # handed the client; until then only the judgement is made.
-    check_redirect_uri(
-        settings.plaid_redirect_uri,
-        base=plaid_base(settings.plaid_env, allow_local=settings.plaid_allow_local_addresses),
+    # by the same rule so the two processes refuse the same setting.
+    plaid_address = plaid_base(settings.plaid_env, allow_local=settings.plaid_allow_local_addresses)
+    check_redirect_uri(settings.plaid_redirect_uri, base=plaid_address)
+    plaid = PlaidProvider(
+        base=plaid_address,
+        allow_local_addresses=settings.plaid_allow_local_addresses,
+        redirect_uri=settings.plaid_redirect_uri,
     )
     # The insights area's engine (`007`, `INS-R09`): the five databases it reads through, each built
     # as the API process builds it, and the run itself over them.
@@ -268,6 +271,7 @@ def build_the_days_work(
             database=database,
             provider=bank,
             paypal=paypal,
+            plaid=plaid,
             clock=clock,
             sleeper=sleeper,
             insights=TheInsightsRunAfterASync(insights=engine),

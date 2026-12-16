@@ -183,6 +183,12 @@ connection_accounts = sa.Table(
     # `SYN-R14`, `SYN-R45`: when the source last reported it, which is how "no longer reported by
     # the source" is read without a second table.
     sa.Column("reported_at", sa.DateTime(timezone=True), nullable=False),
+    # `PLD-R12`: what a service tells of an account beyond the four above, which `SYN-R19`'s twin
+    # rule reads. Plaid's alone, so every other service's rows hold nothing in them.
+    sa.Column("institution", sa.Text, nullable=True),
+    sa.Column("mask", sa.Text, nullable=True),
+    sa.Column("kind", sa.Text, nullable=True),
+    sa.Column("subtype", sa.Text, nullable=True),
     sa.CheckConstraint(not_blank("source_account_id"), name="source_account_id_is_not_blank"),
     sa.CheckConstraint(not_blank("currency"), name="currency_is_not_blank"),
     sa.CheckConstraint(f"state IN ({MAPPING_STATE_IN})", name="state_is_one_of_three"),
@@ -224,6 +230,9 @@ sync_runs = sa.Table(
     sa.Column("transactions_duplicate", sa.Integer, nullable=False, server_default=sa.text("0")),
     sa.Column("transactions_rejected", sa.Integer, nullable=False, server_default=sa.text("0")),
     sa.Column("snapshots_written", sa.Integer, nullable=False, server_default=sa.text("0")),
+    # `PLD-R16`: the rows the bank changed or withdrew after Spendle stored them. Plaid's alone.
+    sa.Column("changed_at_bank", sa.Integer, nullable=False, server_default=sa.text("0")),
+    sa.Column("withdrawn_at_bank", sa.Integer, nullable=False, server_default=sa.text("0")),
     # `SYN-R44`, `SYN-R49`: the source's own sentence about a failure, and never a description.
     sa.Column("error_text", sa.Text, nullable=True),
     sa.CheckConstraint(f"outcome IS NULL OR outcome IN ({RUN_OUTCOME_IN})", name="outcome_is_one"),
@@ -239,6 +248,9 @@ sync_runs = sa.Table(
         " AND transactions_duplicate >= 0 AND transactions_rejected >= 0"
         " AND snapshots_written >= 0",
         name="a_run_counts_nothing_negative",
+    ),
+    sa.CheckConstraint(
+        "changed_at_bank >= 0 AND withdrawn_at_bank >= 0", name="a_bank_count_is_not_negative"
     ),
     sa.CheckConstraint(
         f"error_text IS NULL OR {not_blank('error_text')}", name="an_error_text_is_not_blank"

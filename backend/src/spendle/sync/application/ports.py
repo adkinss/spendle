@@ -31,7 +31,14 @@ from spendle.sync.domain.activity import ActivityFile
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.mapping import ReportedAccount
 from spendle.sync.domain.paypal import PayPalCredential
-from spendle.sync.domain.plaid import HeldKeys, PlaidAccount, PlaidExchange, PlaidKeys
+from spendle.sync.domain.plaid import (
+    HeldKeys,
+    PlaidAccount,
+    PlaidChanges,
+    PlaidExchange,
+    PlaidItem,
+    PlaidKeys,
+)
 from spendle.sync.domain.reported import ReportedSet
 from spendle.sync.domain.runs import RunInProgress, SyncRun
 from spendle.sync.domain.services import Service
@@ -134,6 +141,17 @@ class Plaid(Protocol):
         """`PLD-R11`: the Item's accounts, in one call to `/accounts/get`."""
         ...
 
+    async def changes(
+        self, keys: PlaidKeys, access_token: str, *, cursor: str | None
+    ) -> PlaidChanges:
+        """`PLD-R09`, `PLD-R10`: every page of `/transactions/sync` from `cursor`, read as one.
+
+        Nothing is returned until the last page is read, so a caller never holds half a read. A
+        mutation answered during the read starts it again from `cursor`, at most three times, and a
+        fourth fails with `PlaidDataKeptChanging`.
+        """
+        ...
+
 
 @runtime_checkable
 class PlaidKeysHeld(Protocol):
@@ -160,6 +178,14 @@ class PlaidItems(Protocol):
 
     async def add(self, connection_id: str, *, item_id: str) -> None:
         """The Item a new connection was made for, holding no cursor yet."""
+        ...
+
+    async def find(self, connection_id: str) -> PlaidItem:
+        """`PLD-R09`: the connection's Item and the cursor its last stored sync ended at."""
+        ...
+
+    async def save_cursor(self, connection_id: str, *, cursor: str) -> None:
+        """`PLD-R09`: the cursor a run ended at, written in the run's own transaction."""
         ...
 
 
@@ -549,6 +575,17 @@ class SyncedRows(Protocol):
         is categorized as is a rule's answer or nothing. `left_out_of_reports` is the same shape of
         fact — `ACC-R23`'s flag, decided by the sync from the source's own vocabulary (`PPL-R15`),
         and written only for a row that is new.
+        """
+        ...
+
+    async def mark(
+        self, *, account_id: str, source_ids: Sequence[str], mark: str, at: datetime
+    ) -> int:
+        """`ACC-R80`, `PLD-R16`: the bank's later word on rows the account holds, and how many.
+
+        Only the two mark columns of a row of origin `SYNC` move, and `WITHDRAWN` wins over
+        `CHANGED` (`SYN-R40`, `SYN-R44`). The answer is the number of rows the account holds under
+        these source ids, which is what a run counts: an id it never stored counts nothing.
         """
         ...
 

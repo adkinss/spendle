@@ -21,6 +21,7 @@ from spendle.sync.application.claim import Claim
 from spendle.sync.application.importing import ImportedFile, PreviewedFile
 from spendle.sync.application.mapping import ReportedAccountsView, ReportedAccountView
 from spendle.sync.domain.connections import Connection
+from spendle.sync.domain.mapping import why_not_mappable
 from spendle.sync.domain.runs import SyncRun
 from spendle.sync.domain.schedule import next_sync_allowed_at
 from spendle.sync.domain.states import the_meaning_of
@@ -139,6 +140,11 @@ class ReportedAccountFacts(BaseModel):
     reported_at: str
     no_longer_reported: bool
     duplicate_of_connection_id: str | None
+    institution: str | None
+    mask: str | None
+    kind: str | None
+    subtype: str | None
+    not_mappable_because: str | None
 
 
 class ReportedAccountCounts(BaseModel):
@@ -191,6 +197,8 @@ class RunFacts(BaseModel):
     duplicates: int
     rejected: int
     snapshots: int
+    changed_at_bank: int
+    withdrawn_at_bank: int
     error_text: str | None
 
 
@@ -251,6 +259,8 @@ def run_facts(run: SyncRun) -> RunFacts:
         duplicates=run.counts.duplicate,
         rejected=run.counts.rejected,
         snapshots=run.counts.snapshots,
+        changed_at_bank=run.counts.changed_at_bank,
+        withdrawn_at_bank=run.counts.withdrawn_at_bank,
         error_text=run.error_text,
     )
 
@@ -466,6 +476,11 @@ def reported_account_facts(view: ReportedAccountView) -> ReportedAccountFacts:
         reported_at=view.account.reported_at.isoformat(),
         no_longer_reported=view.no_longer_reported,
         duplicate_of_connection_id=view.duplicate_of_connection_id,
+        institution=view.account.institution,
+        mask=view.account.mask,
+        kind=view.account.kind,
+        subtype=view.account.subtype,
+        not_mappable_because=why_not_mappable(view.account),
     )
 
 

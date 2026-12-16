@@ -11,12 +11,14 @@ deployment.
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, date, datetime, time
 from urllib.parse import urlsplit
 
 from spendle.shared.domain.errors import CredentialUnreadable, InvalidSetting
 from spendle.sync.domain.errors import PlaidEnvNotAllowed
+from spendle.sync.domain.reported import ReportedAccount, ReportedSet, ReportedTransaction
 
 #: `PLD-R03`: Plaid's production host, which is what the setting means when it is not set at all.
 PRODUCTION_BASE = "https://production.plaid.com"
@@ -151,3 +153,126 @@ class PlaidAccount:
     kind: str = ""
     subtype: str = ""
     current: str | None = None
+
+
+#: `PLD-R15`: the ISO 4217 code for "no currency", which an account or a row that names none is read
+#: with, so one rule refuses both (`SYN-R17`).
+NO_CURRENCY = "XXX"
+#: `PLD-R10`: how many times one run starts its read again after the bank's data moved under it.
+RESTARTS = 3
+#: `PLD-R17`: the two Plaid account types whose `current` is money owed, which `ACC-R02` stores as
+#: a negative balance (`SPD-R03`).
+OWED_KINDS = frozenset({"credit", "loan"})
+#: `PLD-R12`: the one type Spendle does not read, and the sentence that says so.
+INVESTMENT_KIND = "investment"
+THE_INVESTMENT_SENTENCE = (
+    "Spendle reads bank and card accounts. It does not read investment accounts."
+)
+
+
+def money_out_is_negative(amount: str) -> str:
+    """`PLD-R14`, `SPD-R03`: Plaid's amount with its sign turned, as text for `SYN-R36`'s parser.
+
+    Plaid says a positive amount is money that left the account, and Spendle says a negative one is.
+    The turn is made on the text so that the rounding stays one rule's (`SPD-R02`): text that is not
+    an amount stays not an amount and is counted as rejected (`SYN-S38`).
+    """
+    held = amount.strip()
+    return held[1:] if held.startswith("-") else f"-{held}"
+
+
+def balance_as_owed_or_held(current: str, *, kind: str) -> str:
+    """`PLD-R17`, `ACC-R02`: `balances.current` with the sign the account's type gives it.
+
+    Plaid reports what a card or a loan owes as a positive number, and Spendle stores money owed as
+    a negative balance, so those two types are turned and every other type is kept as sent.
+    """
+    return money_out_is_negative(current) if kind in OWED_KINDS else current
+
+
+@dataclass(frozen=True)
+class PlaidTransaction:
+    """`PLD-R13` to `PLD-R15`: one `added` entry of `/transactions/sync`, as Plaid names it.
+
+    The amount is text and not a number, so `SPD-R02`'s rule has one home. `currency` is the ISO
+    code or, when Plaid names only an unofficial one, that code, and `XXX` when it names neither.
+    """
+
+    transaction_id: str
+    account_id: str
+    amount: str
+    on: date
+    name: str
+    merchant_name: str | None
+    pending: bool
+    currency: str
+
+
+@dataclass(frozen=True)
+class PlaidChanges:
+    """`PLD-R09`, `PLD-R16`: everything one read of `/transactions/sync` came to, and its cursor.
+
+    `modified` and `removed` are only the ids Plaid named: Spendle never applies either
+    (`SYN-R40`, `SYN-R44`), it counts the ones it holds.
+    """
+
+    added: tuple[PlaidTransaction, ...]
+    modified: tuple[str, ...]
+    removed: tuple[str, ...]
+    cursor: str
+
+
+@dataclass(frozen=True)
+class PlaidItem:
+    """`PLD-R07`, `PLD-R09`: a Plaid connection's Item, and where its last stored sync ended."""
+
+    item_id: str
+    cursor: str | None = None
+
+
+def reported_set_of(
+    accounts: Sequence[PlaidAccount], changes: PlaidChanges | None, *, item_id: str, at: datetime
+) -> ReportedSet:
+    """`PLD-R11` to `PLD-R17`: what one run read, as the set every service's sync is stored from.
+
+    Each account of `/accounts/get` is reported with the rows `added` names for it, the posted
+    ones only (`PLD-R13`: a pending row is not reported at all, so it is neither stored nor
+    counted), the amount turned so that money out is negative (`PLD-R14`), and the balance signed
+    by the account's type (`PLD-R17`). A row of an account `/accounts/get` did not name is left
+    out, because nothing can map it. The balance is dated by the run, as SimpleFIN's is by the
+    source, and an account that states none is reported with none, which stores no snapshot.
+    """
+    posted = [one for one in (changes.added if changes is not None else ()) if not one.pending]
+    return ReportedSet(
+        accounts=tuple(
+            ReportedAccount(
+                id=account.account_id,
+                name=account.name,
+                conn_id=item_id,
+                currency=account.currency or NO_CURRENCY,
+                balance=(
+                    ""
+                    if account.current is None
+                    else balance_as_owed_or_held(account.current, kind=account.kind)
+                ),
+                balance_date=at,
+                transactions=tuple(
+                    ReportedTransaction(
+                        id=one.transaction_id,
+                        posted=datetime.combine(one.on, time.min, tzinfo=UTC),
+                        amount=money_out_is_negative(one.amount),
+                        description=one.name,
+                        payee=one.merchant_name,
+                        on=one.on,
+                        currency=one.currency,
+                    )
+                    for one in posted
+                    if one.account_id == account.account_id
+                ),
+                mask=account.mask,
+                kind=account.kind,
+                subtype=account.subtype,
+            )
+            for account in accounts
+        )
+    )

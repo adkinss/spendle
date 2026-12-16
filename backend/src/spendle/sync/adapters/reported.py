@@ -50,6 +50,10 @@ class SqlReportedAccounts:
                     "state": one.state.value,
                     "spendle_account_id": one.spendle_account_id,
                     "reported_at": one.reported_at,
+                    "institution": one.institution,
+                    "mask": one.mask,
+                    "kind": one.kind,
+                    "subtype": one.subtype,
                 }
                 for one in accounts
             ]
@@ -68,6 +72,19 @@ class SqlReportedAccounts:
                     "name": statement.excluded.name,
                     "currency": statement.excluded.currency,
                     "reported_at": statement.excluded.reported_at,
+                    # `PLD-R12`: a report that says nothing of a fact keeps what is held.
+                    "institution": sa.func.coalesce(
+                        statement.excluded.institution, tables.connection_accounts.c.institution
+                    ),
+                    "mask": sa.func.coalesce(
+                        statement.excluded.mask, tables.connection_accounts.c.mask
+                    ),
+                    "kind": sa.func.coalesce(
+                        statement.excluded.kind, tables.connection_accounts.c.kind
+                    ),
+                    "subtype": sa.func.coalesce(
+                        statement.excluded.subtype, tables.connection_accounts.c.subtype
+                    ),
                 },
             )
         )
@@ -190,6 +207,10 @@ def _reported_account(row: RowMapping) -> ReportedAccount:
         state=ReportedAccountState(str(row["state"])),
         reported_at=row["reported_at"],
         spendle_account_id=(None if spendle_account_id is None else str(spendle_account_id)),
+        institution=None if row["institution"] is None else str(row["institution"]),
+        mask=None if row["mask"] is None else str(row["mask"]),
+        kind=None if row["kind"] is None else str(row["kind"]),
+        subtype=None if row["subtype"] is None else str(row["subtype"]),
     )
 
 

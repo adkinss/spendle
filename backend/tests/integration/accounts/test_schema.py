@@ -830,6 +830,10 @@ TRANSACTION_FACTS = {
     # does not name have to be named here or the table would look like it had more than the spec's.
     "import_file_name",
     "imported_by_member_id",
+    # `ACC-R18`, `ACC-R80`, added by `0034` on 2026-12-16 (the amendment of that day): the bank's
+    # later word about a synced row, and when a sync saw it.
+    "bank_mark",
+    "bank_marked_at",
 }
 
 

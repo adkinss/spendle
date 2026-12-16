@@ -45,7 +45,7 @@ from spendle.sync.domain.errors import (
     PlaidRefused,
 )
 from spendle.sync.domain.mapping import SourceAccount, new_reported_account
-from spendle.sync.domain.plaid import DEFAULT_PLAID_NAME, PlaidAccount, PlaidKeys
+from spendle.sync.domain.plaid import DEFAULT_PLAID_NAME, NO_CURRENCY, PlaidAccount, PlaidKeys
 from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import ConnectionState
 from spendle.sync.domain.ways import Way
@@ -194,7 +194,9 @@ def _a_line_for(connection: Connection, *, act: str) -> None:
     )
 
 
-def _reported_by(accounts: tuple[PlaidAccount, ...], *, item_id: str) -> list[SourceAccount]:
+def _reported_by(
+    accounts: tuple[PlaidAccount, ...], *, item_id: str, institution: str
+) -> list[SourceAccount]:
     """`PLD-R12`: each account as the first read reports it, with the Item as its `conn_id`.
 
     A currency Plaid did not name is stored as `XXX`, the ISO code for none, because the column
@@ -206,13 +208,13 @@ def _reported_by(accounts: tuple[PlaidAccount, ...], *, item_id: str) -> list[So
             conn_id=item_id,
             name=one.name,
             currency=one.currency or NO_CURRENCY,
+            institution=institution,
+            mask=one.mask,
+            kind=one.kind,
+            subtype=one.subtype,
         )
         for one in accounts
     ]
-
-
-#: `PLD-R15`: the ISO 4217 code for "no currency", which an account that names none is stored with.
-NO_CURRENCY = "XXX"
 
 
 class ConnectABank:
@@ -276,7 +278,9 @@ class ConnectABank:
                             source=source,
                             reported_at=now,
                         )
-                        for source in _reported_by(accounts, item_id=exchanged.item_id)
+                        for source in _reported_by(
+                            accounts, item_id=exchanged.item_id, institution=name
+                        )
                     ],
                 )
         _a_line_for(connection, act="made a Plaid connection")

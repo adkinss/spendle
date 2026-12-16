@@ -721,6 +721,9 @@ async def test_SYN_R47_a_run_records_its_connection_its_two_times_and_its_counts
         "duplicates": 0,
         "rejected": 0,
         "snapshots": 1,
+        # `PLD-R16`, added on 2026-12-16: SimpleFIN's run counts nothing the bank said later.
+        "changed_at_bank": 0,
+        "withdrawn_at_bank": 0,
         "error_text": None,
     }
     assert await accounts_api.transaction_rows(database, account_id=account_id) != []

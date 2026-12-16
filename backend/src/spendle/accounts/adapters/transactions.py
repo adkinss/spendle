@@ -582,4 +582,6 @@ def _transaction(row: RowMapping) -> Transaction:
         imported_by_member_id=(
             None if row["imported_by_member_id"] is None else str(row["imported_by_member_id"])
         ),
+        bank_mark=None if row["bank_mark"] is None else str(row["bank_mark"]),
+        bank_marked_at=row["bank_marked_at"],
     )

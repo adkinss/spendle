@@ -25,9 +25,11 @@ from spendle.sync.domain.errors import (
     DuplicateReportedAccount,
     ReportedAccountAlreadyMapped,
     ReportedAccountCurrencyIsNotTheHouseholds,
+    ReportedAccountIsNotMappable,
     ReportedAccountIsNotMapped,
     ReportedAccountTypeIsNotTheServices,
 )
+from spendle.sync.domain.plaid import INVESTMENT_KIND, THE_INVESTMENT_SENTENCE
 from spendle.sync.domain.services import Service, the_type_the_account_of
 
 #: `SYN-R17` with `SPD-R07`: the one currency a household keeps its money in (`IDN-R03`).
@@ -62,6 +64,10 @@ class SourceAccount:
     conn_id: str
     name: str
     currency: str
+    institution: str | None = None
+    mask: str | None = None
+    kind: str | None = None
+    subtype: str | None = None
 
 
 @dataclass(frozen=True)
@@ -79,6 +85,12 @@ class ReportedAccount:
     #: `SYN-R15`: the linked account an Owner mapped it to, or nothing while it is unmapped or
     #: ignored. The two are one fact, which is what makes the row's own check refuse a half of it.
     spendle_account_id: str | None = None
+    #: `PLD-R12`: the facts a service gives of an account beyond the four of `SYN-R14`, which
+    #: `SYN-R19`'s twin rule reads. Nothing for a service that gives none.
+    institution: str | None = None
+    mask: str | None = None
+    kind: str | None = None
+    subtype: str | None = None
 
     @property
     def is_synced(self) -> bool:
@@ -106,6 +118,24 @@ def require_mappable(account: ReportedAccount) -> None:
     """
     if account.state is ReportedAccountState.MAPPED:
         raise ReportedAccountAlreadyMapped(account.source_account_id)
+
+
+def why_not_mappable(account: ReportedAccount) -> str | None:
+    """`PLD-R12`: the sentence that says why an account cannot be mapped, or nothing when it can.
+
+    An investment account is reported, so the Owner sees that Plaid knows it, and it is not
+    mappable, because Spendle keeps no holdings. One function for the form and for the refusal.
+    """
+    if (account.kind or "").strip().lower() == INVESTMENT_KIND:
+        return THE_INVESTMENT_SENTENCE
+    return None
+
+
+def require_a_kind_that_maps(account: ReportedAccount) -> None:
+    """`PLD-R12`: the refusal of an account `why_not_mappable` names a reason for."""
+    why = why_not_mappable(account)
+    if why is not None:
+        raise ReportedAccountIsNotMappable(why)
 
 
 def require_a_mapping_to_remove(account: ReportedAccount) -> None:
@@ -235,4 +265,8 @@ def new_reported_account(
         currency=source.currency,
         state=ReportedAccountState.UNMAPPED,
         reported_at=reported_at,
+        institution=source.institution,
+        mask=source.mask,
+        kind=source.kind,
+        subtype=source.subtype,
     )

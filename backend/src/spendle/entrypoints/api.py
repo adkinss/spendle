@@ -910,7 +910,11 @@ def build(
                 ),
                 read_connections=ReadConnections(database=sync_database),
                 validate_connection=ValidateConnection(
-                    database=sync_database, provider=bank, paypal=paypal, clock=clock
+                    database=sync_database,
+                    provider=bank,
+                    paypal=paypal,
+                    plaid=plaid,
+                    clock=clock,
                 ),
                 abandon_connection=AbandonConnection(database=sync_database, clock=clock),
                 disconnect_connection=DisconnectConnection(database=sync_database, clock=clock),
@@ -919,6 +923,7 @@ def build(
                     database=sync_database,
                     provider=bank,
                     paypal=paypal,
+                    plaid=plaid,
                     clock=clock,
                     sleeper=sleeper,
                     insights=after_a_sync,

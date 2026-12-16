@@ -837,6 +837,36 @@ class PlaidRefused(ProviderRefused):
         self.error_code = error_code
 
 
+class PlaidDataKeptChanging(ExternalFailure):
+    """`PLD-R10`, `PLD-S13`: the fourth answer in one run that the bank's data moved during a read.
+
+    The run fails and stores nothing, and the words say what happened rather than what Plaid's
+    error code was, because the Owner can do nothing with the code.
+    """
+
+    code = "plaid_data_kept_changing"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The bank's data kept changing while Spendle read it. Spendle stored nothing."
+            " Try again later."
+        )
+
+
+class ReportedAccountIsNotMappable(ValidationFailed):
+    """`PLD-R12`: a reported account Spendle does not read, refused with nothing created.
+
+    The sentence is the one the approved Edit page draws beside the account
+    (`docs/mocks/phase-27-plaid/edit-plaid.html`), so the form and the refusal cannot disagree.
+    """
+
+    code = "reported_account_is_not_mappable"
+    field = "type"
+
+    def __init__(self, sentence: str) -> None:
+        super().__init__(sentence)
+
+
 class PlaidKeysRefused(ValidationFailed):
     """`PLD-R01`, `PLD-S01`: Plaid did not accept the client ID and secret, and nothing is stored.
 

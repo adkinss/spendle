@@ -241,6 +241,31 @@ async def three_members_and_five_hundred_transactions(database: TestDatabase, ap
     return account_id
 
 
+#: The columns `0034` adds to `transactions` (`ACC-R80`). A database one revision short of the head
+#: does not have them, so a read of its rows leaves them out, for the reason the function below
+#: gives for `households`.
+THE_HEADS_TRANSACTION_COLUMNS = {"bank_mark", "bank_marked_at"}
+
+
+async def the_transactions_of_any_revision(database: TestDatabase) -> list[dict[str, Any]]:
+    """`OPS-R25`: a database's transactions by the columns the revision before the head has.
+
+    `accounts.transaction_rows` selects every column this checkout's table names, which includes
+    the two the head adds, and an older database cannot answer for them. Both sides of the
+    comparison are read through this, so what is proved is that every row the older schema held
+    came back whole, and the head's two new columns are not part of that claim.
+    """
+    held = [
+        column
+        for column in accounts_tables.transactions.c
+        if column.name not in THE_HEADS_TRANSACTION_COLUMNS
+    ]
+    async with database.connect() as connection:
+        result = await connection.execute(sa.select(*held))
+        found = [dict(row) for row in result.mappings()]
+    return sorted(found, key=lambda row: (row["posted_date"], str(row["id"])))
+
+
 async def a_household_of_the_revision_before_the_head(database: TestDatabase) -> None:
     """`OPS-R25`: a household with an owner, an account and two transactions, in an older schema.
 
@@ -439,7 +464,7 @@ async def test_OPS_R25_a_restore_reaches_the_revision_and_reports_the_counts(
     """
     await a_household_of_the_revision_before_the_head(older_database)
     before_members = await identity.rows(older_database, identity_tables.members)
-    before_transactions = await accounts.transaction_rows(older_database)
+    before_transactions = await the_transactions_of_any_revision(older_database)
     assert await the_revision_of(older_database) == the_revision_before_the_head()
 
     pointing_the_command_at(older_database, backups=backups, monkeypatch=monkeypatch)
@@ -474,4 +499,4 @@ async def test_OPS_R25_a_restore_reaches_the_revision_and_reports_the_counts(
         "the column the head revision adds was not made"
     )
     assert await identity.rows(restored_database, identity_tables.members) == before_members
-    assert await accounts.transaction_rows(restored_database) == before_transactions
+    assert await the_transactions_of_any_revision(restored_database) == before_transactions

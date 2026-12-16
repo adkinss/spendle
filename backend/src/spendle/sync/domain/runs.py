@@ -49,6 +49,11 @@ class RunCounts:
     duplicate: int = 0
     rejected: int = 0
     snapshots: int = 0
+    #: `PLD-R16`: the rows a sync named that Spendle holds and did not change (`SYN-R40`), and the
+    #: rows the bank withdrew that Spendle kept (`SYN-R44`). Both are Plaid's alone and zero for
+    #: every other service.
+    changed_at_bank: int = 0
+    withdrawn_at_bank: int = 0
 
 
 @dataclass(frozen=True)

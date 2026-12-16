@@ -125,7 +125,11 @@ def a_storable_transaction(
         id=id,
         household_id=household_id,
         account_id=account_id,
-        posted_date=posted_date_of(reported.posted, zone=zone),
+        # `PLD-R14`: a source that writes a calendar date is believed as written; one that writes an
+        # instant is read in the household's zone (`SYN-R35`).
+        posted_date=(
+            reported.on if reported.on is not None else posted_date_of(reported.posted, zone=zone)
+        ),
         amount=amount,
         description=reported.description,
         source_id=reported.id,

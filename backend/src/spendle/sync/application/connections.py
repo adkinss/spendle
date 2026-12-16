@@ -25,7 +25,7 @@ from datetime import datetime
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
-from spendle.sync.application.ports import BankProvider, Database, PayPal, Repositories
+from spendle.sync.application.ports import BankProvider, Database, PayPal, Plaid, Repositories
 from spendle.sync.domain import mapping
 from spendle.sync.domain.connections import Connection, check_name, require_an_owner
 from spendle.sync.domain.errors import (
@@ -36,11 +36,14 @@ from spendle.sync.domain.errors import (
     PayPalBaseNotAllowed,
     PayPalRefusesTransactionSearch,
     PieceTooLarge,
+    PlaidDataKeptChanging,
+    PlaidKeysMissing,
     ProviderAnswerUnreadable,
     ProviderRefused,
     ProviderUnreachable,
 )
 from spendle.sync.domain.paypal import PayPalCredential
+from spendle.sync.domain.plaid import PlaidChanges, PlaidItem, PlaidKeys, reported_set_of
 from spendle.sync.domain.reported import ReportedSet
 from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import (
@@ -71,6 +74,9 @@ class Attempt:
     outcome: AttemptOutcome
     reported: ReportedSet | None = None
     problem: str | None = None
+    #: `PLD-R09`, `PLD-R16`: what a Plaid read came to beyond the reported set: the cursor it ended
+    #: at and the ids the bank said it changed or withdrew. Nothing for every other service.
+    changes: PlaidChanges | None = None
 
     @property
     def succeeded(self) -> bool:
@@ -193,14 +199,82 @@ async def attempt_at_paypal(
         return Attempt(AttemptOutcome.REFUSED, problem=str(refused))
 
 
+@dataclass(frozen=True)
+class PlaidRead:
+    """`PLD-R09`, `PLD-R01`: what a Plaid call needs besides the connection's own token.
+
+    The household's keys and the connection's Item and cursor, read inside the transaction that
+    began the run, so the call itself is made outside any transaction (`SYN-R42`). `pages` is
+    whether the call reads `/transactions/sync` too: a validation proves the token with the
+    accounts alone, and a sync reads both.
+    """
+
+    keys: PlaidKeys
+    item: PlaidItem
+    pages: bool
+
+
+async def the_plaid_read(
+    repositories: Repositories, connection: Connection, *, pages: bool
+) -> PlaidRead | None:
+    """`PLD-R01`, `PLD-R09`: the keys and the Item of a Plaid connection, and nothing for any other.
+
+    A household with no keys cannot call Plaid, and the refusal is the one *Connect a bank* gives
+    (`PLD-R04`), raised before any run is begun.
+    """
+    if connection.service is not Service.PLAID:
+        return None
+    held = await repositories.plaid_keys.find(connection.household_id)
+    if held is None:
+        raise PlaidKeysMissing()
+    return PlaidRead(
+        keys=held.keys, item=await repositories.plaid_items.find(connection.id), pages=pages
+    )
+
+
+async def attempt_at_plaid(
+    plaid: Plaid, read: PlaidRead, access_token: str, *, now: datetime
+) -> Attempt:
+    """`PLD-R09` to `PLD-R12`: one read of Plaid, read as what it came to.
+
+    `/accounts/get` is called once (`PLD-R11`), and the pages after it when the call is a sync.
+    Plaid's refusals are read as a refusal of the attempt for now, which moves no state but
+    `NEEDS_ATTENTION`; the table of `PLD-R18` is slice 27.6's. A `5xx` and a transport failure are
+    the bank not answering, which the run retries (`SYN-R42`).
+    """
+    try:
+        accounts = await plaid.accounts(read.keys, access_token)
+        changes = (
+            await plaid.changes(read.keys, access_token, cursor=read.item.cursor)
+            if read.pages
+            else None
+        )
+        return Attempt(
+            outcome=AttemptOutcome.SUCCEEDED,
+            reported=reported_set_of(accounts, changes, item_id=read.item.item_id, at=now),
+            changes=changes,
+        )
+    except PlaidDataKeptChanging as moved:
+        return Attempt(AttemptOutcome.REFUSED, problem=str(moved))
+    except ProviderRefused as refused:
+        return Attempt(AttemptOutcome.REFUSED, problem=str(refused))
+    except ProviderUnreachable as unreachable:
+        return Attempt(AttemptOutcome.UNAVAILABLE, problem=str(unreachable))
+    except ProviderAnswerUnreadable as unreadable:
+        return Attempt(AttemptOutcome.UNREADABLE, problem=str(unreadable))
+
+
 async def attempt_with(
     connection: Connection,
     stored: str,
     *,
     bank: BankProvider,
     paypal: PayPal,
+    plaid: Plaid,
+    plaid_read: PlaidRead | None,
     since: datetime,
     until: datetime,
+    now: datetime,
 ) -> Attempt:
     """`SYN-R53`, `SYN-R58`, `PPL-R01`: the connection's own service decides which client is called.
 
@@ -209,6 +283,10 @@ async def attempt_with(
     the *service*'s business rather than a guess about the text, which is what makes a connection
     read through the wrong client impossible rather than merely unlikely.
     """
+    if connection.service is Service.PLAID:
+        if plaid_read is None:
+            raise PlaidKeysMissing()
+        return await attempt_at_plaid(plaid, plaid_read, stored, now=now)
     if connection.service is Service.PAYPAL:
         return await attempt_at_paypal(
             paypal, PayPalCredential.from_text(stored), since=since, until=until
@@ -216,8 +294,22 @@ async def attempt_with(
     return await attempt_at_the_bank(bank, stored, since=since, until=until)
 
 
+def institution_of(connection: Connection) -> str | None:
+    """`PLD-R12`: the institution of a Plaid connection, which is the name Link showed the member.
+
+    Plaid's `/accounts/get` names no institution, so the one fact the Owner saw at Link is the
+    connection's own name (`PLD-R07`). Every other service gives its accounts none.
+    """
+    return connection.name if connection.service is Service.PLAID else None
+
+
 def what_the_source_reported(
-    reported: ReportedSet, *, connection_id: str, at: datetime, clock: Clock
+    reported: ReportedSet,
+    *,
+    connection_id: str,
+    at: datetime,
+    clock: Clock,
+    institution: str | None = None,
 ) -> list[mapping.ReportedAccount]:
     """`SYN-R14`: one answer's accounts, as the rows that will hold them. The four facts the rule
     names are the source's own, and the row's id is minted here rather than by the adapter, because
@@ -237,6 +329,10 @@ def what_the_source_reported(
                 conn_id=one.conn_id,
                 name=one.name,
                 currency=one.currency,
+                institution=institution,
+                mask=one.mask,
+                kind=one.kind,
+                subtype=one.subtype,
             ),
             reported_at=at,
         )
@@ -257,11 +353,18 @@ class ValidateConnection:
     """
 
     def __init__(
-        self, *, database: Database, provider: BankProvider, paypal: PayPal, clock: Clock
+        self,
+        *,
+        database: Database,
+        provider: BankProvider,
+        paypal: PayPal,
+        plaid: Plaid,
+        clock: Clock,
     ) -> None:
         self._database = database
         self._provider = provider
         self._paypal = paypal
+        self._plaid = plaid
         self._clock = clock
 
     async def __call__(self, *, viewer: Viewer, connection_id: str) -> Connection:
@@ -273,10 +376,19 @@ class ValidateConnection:
             )
             # `SYN-R12`: a removed connection holds no credential, which raises `ConnectionIsGone`.
             stored = await repositories.connections.access_url(connection.id)
+            plaid_read = await the_plaid_read(repositories, connection, pages=False)
 
         at = self._clock.now()
         attempt = await attempt_with(
-            connection, stored, bank=self._provider, paypal=self._paypal, since=at, until=at
+            connection,
+            stored,
+            bank=self._provider,
+            paypal=self._paypal,
+            plaid=self._plaid,
+            plaid_read=plaid_read,
+            since=at,
+            until=at,
+            now=at,
         )
         state = state_after(attempt.outcome)
 
@@ -287,7 +399,11 @@ class ValidateConnection:
                 await repositories.reported.record(
                     connection.id,
                     accounts=what_the_source_reported(
-                        attempt.reported, connection_id=connection.id, at=at, clock=self._clock
+                        attempt.reported,
+                        connection_id=connection.id,
+                        at=at,
+                        clock=self._clock,
+                        institution=institution_of(connection),
                     ),
                 )
             await repositories.connections.save_attempt(

@@ -452,6 +452,9 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM", "PPL"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 579 after the user's approval of 2026-12-16,
+    # `docs/amendments/002-accounts-transactions-a-row-the-bank-changed-or-withdrew.md` (D73):
+    # `ACC-S85`, the bank's mark on a stored row, with `ACC-R18` restated and `ACC-R80` added.
     # 578 after the user's approval of 2026-12-15,
     # `docs/amendments/016-plaid-keys-and-the-link-token-in-an-answer.md` (D73): `PLD-S25`,
     # the keys' facts the Plaid page reads, with `PLD-R02` and `PLD-S03` restated and `PLD-R21`
@@ -538,7 +541,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 578, f"the specs define 578 scenarios; the checker counted {total}"
+    assert total == 579, f"the specs define 579 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 59 after the user's approval of 2026-12-12,
@@ -587,7 +590,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `ACC-S67` to `ACC-S71`, the tags a transaction carries, the category change that
         # removes what the new category does not tie, the read that names them first, the
         # split that does the same, and a Viewer's refusals. 66 after
-        "ACC": 84,
+        "ACC": 85,
         # 58 after the user's approval of 2026-12-13,
         # `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md` (D69): `SYN-S57`, a
         # connection stored before the way was recorded reads by `SYNC`, and a connection by `FILE`

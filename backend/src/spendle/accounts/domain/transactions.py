@@ -107,6 +107,10 @@ class Transaction:
     #: it. Both are facts of an `IMPORT` row and of no other, and neither is a member's to change.
     import_file_name: str | None = None
     imported_by_member_id: str | None = None
+    #: `ACC-R18`, `ACC-R80`: the bank's later word about a synced row, `CHANGED` or `WITHDRAWN`, and
+    #: when a sync saw it. Only a sync sets either, and neither is a member's to change.
+    bank_mark: str | None = None
+    bank_marked_at: datetime | None = None
 
     @property
     def is_deleted(self) -> bool:

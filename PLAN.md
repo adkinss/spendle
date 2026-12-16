@@ -3474,8 +3474,8 @@ them. 27.9 runs `scripts/check.sh` with no flag.
   (`PLD-R01`, `R02`, `R04`, `R21`; `PLD-S01` to `S03`, `S05`, `S25`). Done on 2026-12-15.** See the 27.3 note.
 - [x] **27.4 Link: the link token, the exchange, the connection made, update mode (`PLD-R05` to `R08`;
   `PLD-S06` to `S10`). Done on 2026-12-16, server half.** See the 27.4 note.
-- [ ] **27.5 The sync: the cursor, the pages, what is stored, the balances (`PLD-R09` to `R17`; `PLD-S11`
-  to `S21`).**
+- [x] **27.5 The sync: the cursor, the pages, what is stored, the balances (`PLD-R09` to `R17`; `PLD-S11`
+  to `S21`). Done on 2026-12-16.** See the 27.5 note.
 - [ ] **27.6 The failures, the state sentences and Disconnect (`PLD-R18` to `R20`; `PLD-S22` to `S24`).**
 - [ ] **27.7 One feed for one account: the index, the existing account, Move feed, the switch-over, the
   twin (`SYN-R19`, `SYN-R59` to `R62`; `SYN-S59` to `S64`).**
@@ -23955,3 +23955,92 @@ is untouched. No assertion was weakened.
   creation does; `ValidateConnection` for a Plaid connection is 27.5's.
 - **Update mode's reconnect reads `/accounts/get`**, one call, as its proof. The spec does not name the call; this is
   my choice and the 27.9 check confirms Plaid answers it for a repaired Item.
+
+### Phase 27, slice 27.5 — The Plaid sync, 2026-12-16
+
+**The amendment first.** The user approved `docs/amendments/002-accounts-transactions-a-row-the-bank-changed-or-
+withdrew.md` (committed as `2688ca5`) after being asked where `PLD-R16`'s mark should live, and chose a nullable
+column on `transactions`. It is applied to `specs/002-accounts-transactions.md` in this slice: `ACC-R18` restated,
+`ACC-R80` and `ACC-S85` added, and the scenario pin moved **578 → 579** (`ACC` 84 → 85) in `test_scripts.py`.
+
+**RED, recorded.** `backend/tests/integration/sync/test_plaid_sync.py` was written first, from `PLD-S11` to `S21`
+and the cursor and run-record halves of `PLD-S02` and `PLD-S03`. A first run (`red-27-5`) failed for the wrong
+reason, `KeyError: 'TEST_DATABASE_URL'`, because I called pytest outside the toolchain; it is not counted. The
+run through the gate's own database setup (`red-27-5c`, status `finished name=red-27-5c exit=1`) printed
+**`14 failed, 44 passed`** over the new file and `test_scripts.py`, and each failure was for the right reason: a
+run that was `FAILED` because the sync did not read `/transactions/sync` (`outcome` was not `SUCCEEDED`), a stored
+row set that was empty (`assert set() == {'POSTED'}`), a cursor that stayed `None` (`assert None == 'cursor-3'`), a
+snapshot list that was `[]`, and `KeyError: 'institution'` on a reported account. Two tests passed vacuously on
+the first run (`PLD-S12` and `PLD-S03` pass when a sync fails for any reason), so each was given a line that proves
+the sync reached Plaid (`assert "cursor-2" in the_cursors_asked(plaid)` and `assert plaid.requests_to(SYNC_PATH)`);
+both then failed, which is the record above. Those two lines are additions to my own new tests, made before any
+code, and no assertion was weakened.
+
+**GREEN.** `scripts/check-slice.sh` over the new file, `test_scripts.py`, and the schema, syncing, restore and
+accounts-schema tests ended `finished name=fix-27-5b exit=0`, `69 passed in 38.02s`; the unit file
+`tests/unit/sync/test_plaid_rows.py` ended `finished name=unit-27-5b exit=0`, `20 passed in 0.04s`. Ruff, the
+format check and `mypy --strict` over `src` and `tests` were clean in both.
+
+**What was built.**
+- **Migration `0034_plaid_sync_facts`.** `connection_accounts` gains `institution`, `mask`, `kind` and `subtype`;
+  `sync_runs` gains `changed_at_bank` and `withdrawn_at_bank`; `transactions` gains `bank_mark` and
+  `bank_marked_at`, with three checks (one of two words, the mark and its time travel together, only a row of origin
+  `SYNC` is marked). No row is touched.
+- **`PlaidProvider.changes`** reads every page by cursor and returns nothing until the last (`PLD-R09`). A mutation
+  answer discards the pages and starts again from the first cursor, three restarts at most; the fourth is
+  `PlaidDataKeptChanging`, whose sentence says the data kept changing (`PLD-R10`). The page size asked is 500.
+- **The sync is one act for every service.** `SynchroniseConnection` and `ValidateConnection` take the Plaid client;
+  `attempt_with` dispatches on `Service.PLAID`; the worker builds the same `PlaidProvider` (it was only judged
+  there until now). A Plaid read becomes the same `ReportedSet` every service's rows are stored from, so the
+  per-row storing, the duplicate count, the rule categories, the bill matching and the balance snapshot are
+  unchanged code.
+- **Stored rows.** A posted row only (`PLD-R13`); the date is Plaid's `date` as written, carried in a new
+  `ReportedTransaction.on` so no zone conversion happens (`PLD-R14`); the amount is the text turned and parsed by
+  `Money.parse` (`PLD-R14`, `SPD-R02`); a row whose currency is not USD, or that has only an unofficial code, is
+  counted as rejected and its currency is named in the run's sentence (`PLD-R15`, reusing PayPal's sentence).
+- **Balances.** `balances.current`, turned for `credit` and `loan` (`PLD-R17`). An account that states none gets no
+  snapshot, and the run counts the snapshots written rather than the accounts read.
+- **The bank's later word.** `modified` and `removed` are never applied. Each id a mapped account holds is marked
+  `CHANGED` or `WITHDRAWN` through a new port method, and counted; `WITHDRAWN` wins and keeps the first time
+  (`ACC-R80`). The cursor is written in the run's own transaction. An id Spendle never stored changes and counts
+  nothing.
+- **Reported accounts** carry institution, mask, type and subtype, and an investment account is listed with
+  `not_mappable_because` and refused by the mapping act with the form's own sentence (`PLD-R12`).
+
+**Whole backend suite.** `full-27-5b` (`pytest -n auto -m "not docker_stack"`, the gate's own selection): `finished
+name=full-27-5b exit=1`, `1 failed, 2101 passed`. The one failure was `test_DSH_S08` (the dashboard's timing budget),
+which the gate runs serially on its own by design (D29); run that way, `perf-27-5` was `finished name=perf-27-5
+exit=0`, `1 passed`. An earlier full run (`full-27-5`) had 31 errors: 28 were `TRUNCATE` refusals because
+`test_setup.py` and `test_sign_in.py` keep their own table lists and lacked `plaid_keys` and `plaid_items` (27.3 and
+27.4 missed them, since those slices ran only the slice gate); I added both tables to both lists, which is the
+same edit those files made for every earlier area. The other 3 were the `docker_stack` tests, which need a Docker
+CLI this shell does not have and which `scripts/check.sh` deselects here. After the fix `gate-27-5` ended
+`finished name=gate-27-5 exit=0`, `72 passed`.
+
+**Existing tests edited, each by an approved change.** `test_schema.py` (sync: the two column sets; accounts: the
+transaction column set), `test_syncing.py` (the run's facts now carry the two new counts at 0),
+`test_setup.py` and `test_sign_in.py` (the table lists above), and `test_the_restore.py`. None had an assertion weakened. The last one needs saying: `test_OPS_R25_...` restores a dump
+of the revision *before* the head and compared `accounts.transaction_rows` on both sides; that helper selects every
+column of this checkout's table, which now includes two the older schema lacks, so the older database could not be
+read at all. The test now reads both sides through a helper that leaves out the head's two new columns, so it still
+proves that every row the older schema held came back whole.
+
+**What this slice does not prove, and what I chose.**
+- **The institution is the connection's name**, which is the name Link showed the member (`PLD-R07`).
+  `/accounts/get` returns none. A sync reports it again each run, so a member's rename of the connection (`SYN-R07`)
+  reaches the stored institution at the next sync; a report that carries none (every other service) keeps what is
+  held. This is untested for a rename. The 27.9 check against a real Trial team shows whether Plaid's own
+  institution is worth reading instead.
+- **Plaid's refusals are one outcome for now.** `attempt_at_plaid` turns any `PlaidRefused` into `REFUSED`, which is
+  `NEEDS_ATTENTION`. The table of `PLD-R18` (`NEEDS_REATTACH`, `INVALID_API_KEYS` on every connection,
+  `PRODUCT_NOT_READY`, the retry set) is slice 27.6's, and `PLD-S22` to `S24` are not tested here.
+- **A run that fails on the mutation error says its sentence, but the state is `NEEDS_ATTENTION`**, which is
+  `PLD-R10`'s own wording ("fail the run"); the spec names no state change for it.
+- **`PLD-S20`'s clause about the row's page** is proved at the read of the row (`bank_mark`, `bank_marked_at` in the
+  answer); the sentence the page draws is slice 27.8's.
+- **A `modified` or `removed` entry for a row the household holds under another account** is counted for the
+  mapped account that holds it only. Plaid ids are unique, so this is the one place the id is read.
+- **`PLD-S04`'s start-refusal and `PLAID_REDIRECT_URI`** are still untested, as the 27.4 note said.
+- **The first sync has no window.** `/transactions/sync` has none, so `window_for` is computed and unused for Plaid;
+  the 90 days were asked at the link token (`PLD-R06`).
+- **Not run:** the frontend tests and `scripts/check.sh`, which is the gate of the last slice of the phase.
