@@ -70,6 +70,7 @@ from spendle.sync.domain.errors import (
     FileConnectionCannotSync,
     UnstorableTransaction,
 )
+from spendle.sync.domain.feeds import is_before_the_switch
 from spendle.sync.domain.reported import ReportedSet, ReportedTransaction
 from spendle.sync.domain.runs import RunCounts, RunInProgress, RunOutcome, SyncRun
 from spendle.sync.domain.schedule import require_an_hour_has_passed
@@ -119,6 +120,8 @@ class WhatTheAnswerStores:
     accounts: tuple[SyncedAccount, ...] = ()
     rejected: int = 0
     sentence: str | None = None
+    #: `SYN-R62`: how many rows were dated on or before a feed's switch-over date and so not stored.
+    before_the_switch: int = 0
 
 
 def require_a_sync_may_run(connection: Connection) -> None:
@@ -169,6 +172,7 @@ def what_the_sync_stores(
     """
     accounts: list[SyncedAccount] = []
     rejected = 0
+    before_the_switch = 0
     rejected_for_currency = 0
     other_currencies: list[str] = []
     for answer in reported.accounts:
@@ -183,7 +187,7 @@ def what_the_sync_stores(
         row = synced.get(answer.id)
         if row is None or row.spendle_account_id is None:
             continue
-        rows, refused, row_currencies = _the_rows_of(
+        made, refused, row_currencies = _the_rows_of(
             answer.transactions,
             connection=connection,
             account_id=row.spendle_account_id,
@@ -191,6 +195,12 @@ def what_the_sync_stores(
             at=at,
             clock=clock,
         )
+        # `SYN-R62`: a feed made onto an account that held rows stores nothing dated on or before
+        # the newest of them, and counts each such row as before the switch.
+        rows = tuple(
+            one for one in made if not is_before_the_switch(one.posted_date, row.switch_over_date)
+        )
+        before_the_switch += len(made) - len(rows)
         rejected += refused
         rejected_for_currency += len(row_currencies)
         other_currencies.extend(row_currencies)
@@ -210,7 +220,12 @@ def what_the_sync_stores(
             rows=rejected_for_currency, currencies=list(dict.fromkeys(other_currencies))
         )
     )
-    return WhatTheAnswerStores(accounts=tuple(accounts), rejected=rejected, sentence=sentence)
+    return WhatTheAnswerStores(
+        accounts=tuple(accounts),
+        rejected=rejected,
+        sentence=sentence,
+        before_the_switch=before_the_switch,
+    )
 
 
 def the_rows_a_source_gives(
@@ -653,6 +668,7 @@ class SynchroniseConnection:
                 snapshots=snapshots,
                 changed_at_bank=changed,
                 withdrawn_at_bank=withdrawn,
+                before_the_switch=what.before_the_switch,
             ),
             # `PPL-R16`: a success with something to say about what it did not store says it here,
             # which is the record's one place for words (`SYN-R49`). Nothing for most runs.

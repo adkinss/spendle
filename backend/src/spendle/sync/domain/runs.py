@@ -54,6 +54,9 @@ class RunCounts:
     #: every other service.
     changed_at_bank: int = 0
     withdrawn_at_bank: int = 0
+    #: `SYN-R62`: the rows a feed left out because they are dated on or before its switch-over
+    #: date. Zero for every feed that has none.
+    before_the_switch: int = 0
 
 
 @dataclass(frozen=True)

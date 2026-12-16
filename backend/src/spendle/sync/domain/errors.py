@@ -898,3 +898,71 @@ class PlaidKeysMissing(Conflict):
 
     def __init__(self) -> None:
         super().__init__("Enter the household keys first. Then you can connect a bank.")
+
+
+class AccountAlreadyHasAFeed(Conflict):
+    """`SYN-R59`: a Spendle account is fed by at most one reported account of one live connection.
+
+    The connection that feeds it is named in the sentence and carried beside it, so a form can
+    link to it. The database holds the same rule with a unique index, and this is the refusal an
+    Owner reads before the index is ever reached.
+    """
+
+    code = "account_already_has_a_feed"
+
+    def __init__(self, *, connection_id: str, connection_name: str) -> None:
+        super().__init__(
+            f"This account is already fed by the connection {connection_name}, and an account has"
+            " one feed. Move its feed to change it."
+        )
+        self.connection_id = connection_id
+
+    def details(self) -> dict[str, object]:
+        """`SYN-S59`: the connection that holds the feed, which a client names and links."""
+        return {"connection_id": self.connection_id}
+
+
+class ExistingAccountCannotBeFed(ValidationFailed):
+    """`SYN-R60`: an existing account the service may not feed, refused with nothing changed.
+
+    An account that is not active, and an account whose type the service does not feed. One
+    refusal for both, because the remedy is the same: choose another account.
+    """
+
+    code = "existing_account_cannot_be_fed"
+    field = "existing_account_id"
+
+    def __init__(self, sentence: str) -> None:
+        super().__init__(sentence)
+
+
+class ExistingAccountNotFound(NotFound):
+    """`SYN-R60`: the account asked for is not the household's, or the member may not read it.
+
+    One answer for both (`ACC-R11`), as the accounts area gives one.
+    """
+
+    code = "account_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("There is no such account.")
+
+
+class FeedCannotMoveToItsOwnConnection(ValidationFailed):
+    """`SYN-R61`: a feed moves to a reported account of *another* live connection."""
+
+    code = "feed_cannot_move_to_its_own_connection"
+    field = "to_connection_id"
+
+    def __init__(self) -> None:
+        super().__init__("A feed moves to another connection. Choose one that is not this one.")
+
+
+class AMappingNeedsAnAccountOrAName(ValidationFailed):
+    """`SYN-R15`, `SYN-R60`: a mapping names an existing account, or gives a new one a name."""
+
+    code = "a_mapping_needs_an_account_or_a_name"
+    field = "name"
+
+    def __init__(self) -> None:
+        super().__init__("Choose an existing account, or give the new account a name and a type.")

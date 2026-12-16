@@ -14,6 +14,7 @@ with their ids and this module writes them.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from datetime import date
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -54,6 +55,8 @@ class SqlReportedAccounts:
                     "mask": one.mask,
                     "kind": one.kind,
                     "subtype": one.subtype,
+                    "switch_over_date": one.switch_over_date,
+                    "switched_from_connection_id": one.switched_from_connection_id,
                 }
                 for one in accounts
             ]
@@ -135,21 +138,79 @@ class SqlReportedAccounts:
             .where(
                 tables.connections.c.household_id == household_id,
                 tables.connection_accounts.c.state == ReportedAccountState.MAPPED.value,
+                # `SYN-R19`: the same source id is a duplicate only for a service whose ids are
+                # the same across connections. Two logins give a Plaid account two ids, so a Plaid
+                # account is read by the twin rule instead (`PLD-R12`).
+                tables.connections.c.service != "PLAID",
             )
         )
         return {
             str(row["source_account_id"]): str(row["connection_id"]) for row in found.mappings()
         }
 
-    async def map_to(self, reported_account_id: str, *, spendle_account_id: str) -> None:
-        """`SYN-R15`: the decision and the account it names, written together. One statement,
-        because the row's own check makes them one fact: a mapped account that names no Spendle
-        account is not a state the database will hold.
+    async def map_to(
+        self,
+        reported_account_id: str,
+        *,
+        spendle_account_id: str,
+        switch_over_date: date | None = None,
+        switched_from_connection_id: str | None = None,
+    ) -> None:
+        """`SYN-R15`, `SYN-R62`: the decision, the account it names, and the switch-over facts.
+
+        One statement, because the row's own checks make them one fact: a mapped account that
+        names no Spendle account is not a state the database will hold, and a switch-over date
+        belongs to a mapping. A second mapping onto an account that already has a feed is refused
+        by the unique index whatever the caller sent (`SYN-R59`).
         """
         await self._decide(
             reported_account_id,
             state=ReportedAccountState.MAPPED,
             spendle_account_id=spendle_account_id,
+            switch_over_date=switch_over_date,
+            switched_from_connection_id=switched_from_connection_id,
+        )
+
+    async def mapped_in(self, household_id: str) -> list[ReportedAccount]:
+        """`SYN-R19`, `SYN-R59`: every mapped reported account of the household's live connections.
+
+        A disconnect ends its mappings (`unmap_all_for`), so a mapped row is a live feed. The join
+        to `connections` scopes it to the household, as `mappings_by_source_account` is.
+        """
+        found = await self._connection.execute(
+            sa.select(tables.connection_accounts)
+            .select_from(
+                tables.connection_accounts.join(
+                    tables.connections,
+                    tables.connections.c.id == tables.connection_accounts.c.connection_id,
+                )
+            )
+            .where(
+                tables.connections.c.household_id == household_id,
+                tables.connection_accounts.c.state == ReportedAccountState.MAPPED.value,
+            )
+            .order_by(tables.connection_accounts.c.name, tables.connection_accounts.c.id)
+        )
+        return [_reported_account(row) for row in found.mappings()]
+
+    async def unmap_all_for(self, connection_id: str) -> None:
+        """`SYN-R12`, `SYN-R13`: every mapping a disconnected connection holds ends.
+
+        The row goes back to `UNMAPPED`, as `SYN-R20` leaves one, so the account it fed is an
+        account with no feed. The account, its rows and its link columns are not touched.
+        """
+        await self._connection.execute(
+            sa.update(tables.connection_accounts)
+            .where(
+                tables.connection_accounts.c.connection_id == connection_id,
+                tables.connection_accounts.c.state == ReportedAccountState.MAPPED.value,
+            )
+            .values(
+                state=ReportedAccountState.UNMAPPED.value,
+                spendle_account_id=None,
+                switch_over_date=None,
+                switched_from_connection_id=None,
+            )
         )
 
     async def ignore(self, reported_account_id: str) -> None:
@@ -173,12 +234,23 @@ class SqlReportedAccounts:
         *,
         state: ReportedAccountState,
         spendle_account_id: str | None,
+        switch_over_date: date | None = None,
+        switched_from_connection_id: str | None = None,
     ) -> None:
-        """One row's decision and the account it names, as one write (`SYN-R15`, `R20`)."""
+        """One row's decision, the account it names and its switch-over facts, as one write.
+
+        A decision that is not a mapping carries no switch-over facts (`SYN-R62`), so an unmap or
+        an ignore clears them with the account.
+        """
         await self._connection.execute(
             sa.update(tables.connection_accounts)
             .where(tables.connection_accounts.c.id == reported_account_id)
-            .values(state=state.value, spendle_account_id=spendle_account_id)
+            .values(
+                state=state.value,
+                spendle_account_id=spendle_account_id,
+                switch_over_date=switch_over_date,
+                switched_from_connection_id=switched_from_connection_id,
+            )
         )
 
     async def remove_all_for(self, connection_id: str) -> None:
@@ -211,6 +283,12 @@ def _reported_account(row: RowMapping) -> ReportedAccount:
         mask=None if row["mask"] is None else str(row["mask"]),
         kind=None if row["kind"] is None else str(row["kind"]),
         subtype=None if row["subtype"] is None else str(row["subtype"]),
+        switch_over_date=row["switch_over_date"],
+        switched_from_connection_id=(
+            None
+            if row["switched_from_connection_id"] is None
+            else str(row["switched_from_connection_id"])
+        ),
     )
 
 

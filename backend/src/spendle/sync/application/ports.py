@@ -486,8 +486,30 @@ class ReportedAccounts(Protocol):
         """
         ...
 
-    async def map_to(self, reported_account_id: str, *, spendle_account_id: str) -> None:
-        """`SYN-R15`: the decision, and the account it names, in one write."""
+    async def map_to(
+        self,
+        reported_account_id: str,
+        *,
+        spendle_account_id: str,
+        switch_over_date: date | None = None,
+        switched_from_connection_id: str | None = None,
+    ) -> None:
+        """`SYN-R15`, `SYN-R62`: the decision, the account it names, and the switch-over facts of a
+        mapping made onto an account that exists, in one write.
+        """
+        ...
+
+    async def mapped_in(self, household_id: str) -> list[ReportedAccount]:
+        """`SYN-R19`, `SYN-R59`: every reported account of the household that is mapped, by the
+        connections it holds. A disconnect ends its mappings (`SYN-R12`), so each of these is
+        fed by a live connection.
+        """
+        ...
+
+    async def unmap_all_for(self, connection_id: str) -> None:
+        """`SYN-R12`, `SYN-R13`: a disconnected connection ends every mapping it holds, which frees
+        each account it fed to take another feed (`SYN-R60`). No account is touched.
+        """
         ...
 
     async def ignore(self, reported_account_id: str) -> None:
@@ -523,6 +545,29 @@ class LinkedAccounts(Protocol):
     transaction's own connection, so the new account and the mapping that names it commit together
     (`SYN-R15`).
     """
+
+    async def feedable(
+        self, account_ids: Sequence[str] | None = None, *, viewer: Viewer
+    ) -> list[tuple[str, str, str, bool, date | None, str | None]]:
+        """`SYN-R60`: the household's accounts the viewer may read, as plain values.
+
+        Each is `(id, name, type, is_active, newest posted date, the connection the account is
+        linked to or nothing)`. The sync area names them as
+        `FeedableAccount` (`spendle.sync.domain.feeds`).
+
+        Every account of the household the viewer may read when no id is named, and only the ones
+        named otherwise. An account the viewer may not read is absent, as `ACC-R11` says: one
+        answer for "not there" and "not yours to know".
+        """
+        ...
+
+    async def link(self, *, account_id: str, connection_id: str, source_account_id: str) -> None:
+        """`SYN-R60`, `SYN-R61`: an account that exists takes a feed. Its connection and the
+        source's own id are written together, as `a_linked_account_carries_both` requires, and
+        nothing else of the account moves: not its rows, its splits, its links, its categories
+        or its tags (`SPD-R18`).
+        """
+        ...
 
     async def add(
         self,

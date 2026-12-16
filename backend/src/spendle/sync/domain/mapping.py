@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from spendle.shared.domain.money import Currency
@@ -91,6 +91,12 @@ class ReportedAccount:
     mask: str | None = None
     kind: str | None = None
     subtype: str | None = None
+    #: `SYN-R62`: the newest posted date the account held when this mapping was made onto it, or
+    #: nothing for a mapping that made the account or an account with no rows. A sync of the
+    #: mapping stores no row dated on or before it.
+    switch_over_date: date | None = None
+    #: `SYN-R62`: the connection that fed the account before, which the account's page names.
+    switched_from_connection_id: str | None = None
 
     @property
     def is_synced(self) -> bool:

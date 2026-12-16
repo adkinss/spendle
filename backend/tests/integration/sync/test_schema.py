@@ -297,6 +297,10 @@ REPORTED_ACCOUNT_FACTS = {
     "mask",
     "kind",
     "subtype",
+    # `SYN-R62`, added by `0036` on 2026-12-16: the switch-over date of a mapping made onto an
+    # account that exists, and the connection that fed the account before.
+    "switch_over_date",
+    "switched_from_connection_id",
 }
 RUN_FACTS = {
     "id",
@@ -312,6 +316,8 @@ RUN_FACTS = {
     # `PLD-R16`, added by `0034`: the rows the bank changed or withdrew after Spendle stored them.
     "changed_at_bank",
     "withdrawn_at_bank",
+    # `SYN-R62`, added by `0036`: the rows a feed left out as dated on or before its switch-over.
+    "before_the_switch",
     "error_text",
 }
 

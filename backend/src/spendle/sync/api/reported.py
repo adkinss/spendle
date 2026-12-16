@@ -28,6 +28,7 @@ from spendle.sync.application.mapping import (
     THE_DEFAULT_VISIBILITY,
     IgnoreReportedAccount,
     MapReportedAccount,
+    MoveFeed,
     ReadReportedAccounts,
     UnmapReportedAccount,
 )
@@ -58,10 +59,21 @@ class MappingSubmission(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str
-    type: str
+    name: str | None = None
+    type: str | None = None
     visibility: str = THE_DEFAULT_VISIBILITY
     owner_member_id: str | None = None
+    #: `SYN-R60`: an account that exists takes the feed instead of a new account being made.
+    existing_account_id: str | None = None
+
+
+class MoveSubmission(BaseModel):
+    """`SYN-R61`: the reported account of another live connection that takes the feed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    to_connection_id: str
+    to_reported_account_id: str
 
 
 def reported_accounts_router(
@@ -71,6 +83,7 @@ def reported_accounts_router(
     map_reported_account: MapReportedAccount,
     ignore_reported_account: IgnoreReportedAccount,
     unmap_reported_account: UnmapReportedAccount,
+    move_feed: MoveFeed,
 ) -> APIRouter:
     """The router over the accounts a connection's bank reported, and the acts on them."""
     router = APIRouter()
@@ -99,6 +112,7 @@ def reported_accounts_router(
             type=submission.type,
             visibility=submission.visibility,
             owner_member_id=submission.owner_member_id,
+            existing_account_id=submission.existing_account_id,
         )
         return JSONResponse(
             MadeReportedAccountFacts(reported_account=reported_account_facts(mapped)).model_dump()
@@ -132,6 +146,23 @@ def reported_accounts_router(
         )
         return JSONResponse(
             MadeReportedAccountFacts(reported_account=reported_account_facts(unmapped)).model_dump()
+        )
+
+    @router.post(f"{REPORTED_ACCOUNTS_PATH}/{{reported_account_id}}/move", response_model=None)
+    async def move_a_feed(
+        request: Request, connection_id: str, reported_account_id: str, submission: MoveSubmission
+    ) -> Response:
+        """`SYN-S61`, `SYN-R61`: the feed of a mapped account moves to another connection."""
+        viewer = await viewer_for(request, writes=True)
+        moved = await move_feed(
+            viewer=viewer,
+            connection_id=connection_id,
+            reported_account_id=reported_account_id,
+            to_connection_id=submission.to_connection_id,
+            to_reported_account_id=submission.to_reported_account_id,
+        )
+        return JSONResponse(
+            MadeReportedAccountFacts(reported_account=reported_account_facts(moved)).model_dump()
         )
 
     return router

@@ -343,6 +343,7 @@ from spendle.sync.application.importing import ImportAFile, PreviewAFile, TheRea
 from spendle.sync.application.mapping import (
     IgnoreReportedAccount,
     MapReportedAccount,
+    MoveFeed,
     ReadReportedAccounts,
     UnmapReportedAccount,
 )
@@ -975,6 +976,7 @@ def build(
                 map_reported_account=MapReportedAccount(database=sync_database, clock=clock),
                 ignore_reported_account=IgnoreReportedAccount(database=sync_database, clock=clock),
                 unmap_reported_account=UnmapReportedAccount(database=sync_database, clock=clock),
+                move_feed=MoveFeed(database=sync_database, clock=clock),
             ),
             # `PPL-R20` to `PPL-R23` and `VNM-R10` to `VNM-R13`: a member's file, read to be checked
             # and then stored. **One act serves both services**, because the file path is one path:

@@ -3478,8 +3478,8 @@ them. 27.9 runs `scripts/check.sh` with no flag.
   to `S21`). Done on 2026-12-16.** See the 27.5 note.
 - [x] **27.6 The failures, the state sentences and Disconnect (`PLD-R18` to `R20`; `PLD-S22` to `S24`). Done on
   2026-12-16, server half.** See the 27.6 note.
-- [ ] **27.7 One feed for one account: the index, the existing account, Move feed, the switch-over, the
-  twin (`SYN-R19`, `SYN-R59` to `R62`; `SYN-S59` to `S64`).**
+- [x] **27.7 One feed for one account: the index, the existing account, Move feed, the switch-over, the
+  twin (`SYN-R19`, `SYN-R59` to `R62`; `SYN-S59` to `S64`). Done on 2026-12-16, server half.** See the 27.7 note.
 - [ ] **27.8 The pages: the Plaid page, Link, View and Edit, Move feed, the account's switch-over line.**
 - [ ] **27.9 The runbook's Plaid section, the manual check of `docs/research/plaid.md` section 7, and the
   whole battery (`scripts/check.sh`).**
@@ -24111,3 +24111,62 @@ rename on its own; I did not find a test that named `one_of_eight`.
 
 **Not run:** the frontend tests, the serial timing test, the Docker tests and `scripts/check.sh`. The frontend does
 not yet know the two new outcomes (`OUTCOME_WORDS` falls back to the raw word), which 27.8 draws.
+
+### Slice 27.7 note: one feed for one account (2026-12-16)
+
+**RED first.** `red-27-7b` ran the unit file with the integration file: `finished name=red-27-7b exit=2`, the unit
+file could not be imported (`cannot import name 'ExistingAccountCannotBeFed' from 'spendle.sync.domain.errors'`), the
+right reason, a missing member. `red-27-7c` ran the integration file alone: `finished name=red-27-7c exit=1`, `8
+failed`, every one for a missing behaviour (`422 Field required` for the name of a mapping that names an existing
+account, `404` for the `/move` route, `KeyError: 'twin'`, `KeyError: 'existing_accounts'`). Two lint rounds before
+those (line length in my own test file) are not counted as RED.
+
+**What was built.**
+- **`SYN-R59`.** The unique index over the account a mapping names already existed (written for `SYN-R18`), so
+  0036 adds none. `SYN-S59`'s second half sends a second mapping straight to the database and the index refuses
+  it. The application refuses first, naming the connection (`account_already_has_a_feed`, `409`, with the
+  `connection_id` beside the sentence).
+- **`SYN-R60`.** `POST .../map` takes `existing_account_id` instead of a name and a type. The account must be the
+  household's and readable by the Owner (`ACC-R11`, one `404` answer), active, of a type the service may feed (a
+  `WALLET` only for PayPal and Venmo, never for a bank) and unfed. Its two link columns are written together and
+  nothing else of the account moves. `GET .../reported-accounts` lists these as `existing_accounts`.
+- **`SYN-R61`.** `POST .../reported-accounts/{id}/move` ends the old mapping as `SYN-R20` does, maps the new
+  reported account to the same account, and writes one `feed_moved` audit record naming both connections. It is one
+  transaction.
+- **`SYN-R62`.** Migration `0036` adds `connection_accounts.switch_over_date` and `switched_from_connection_id` and
+  `sync_runs.before_the_switch`. The sync drops a row dated on or before the date and counts it, and runs return
+  `before_the_switch`. A rerun adds nothing.
+- **`SYN-R19`.** `looks_like_a_twin` in `sync/domain/feeds.py` reads institution, mask, kind and subtype. A fact
+  Plaid did not state matches nothing. The read gives `twin` with the other connection, its name and its Owner.
+
+**Decisions I made that the spec does not state.**
+1. **A disconnect now ends every mapping the connection holds** (`unmap_all_for`). `SYN-S64` needs the account freed
+   and `SYN-R13` says the accounts keep their history, so the mapping row goes to `UNMAPPED` and the account keeps
+   its columns. This changes SimpleFIN, PayPal and Venmo too. No existing test failed. Before this change a
+   disconnected connection kept its `MAPPED` rows, and the unique index would have refused the account a new feed.
+2. **A Plaid mapping is never a duplicate.** `mappings_by_source_account` leaves out `PLAID` rows, so Plaid's twin
+   rule is the only one that reads them. SimpleFIN, PayPal and Venmo keep `SYN-S18` unchanged, as you chose.
+3. **The twin's Owner is the connection's creator**, read with the member name port. `SYN-S63` does not say how an
+   Owner is found.
+4. **A move from a service to another checks the new service's type rule** (`SYN-R60`'s `WALLET` rule), so a bank
+   feed cannot move onto a `WALLET` account.
+5. **The mapping route's `name` and `type` became optional.** A body with neither and no `existing_account_id` is
+   refused (`a_mapping_needs_an_account_or_a_name`, `422`).
+
+**Existing tests edited, and why.** `test_schema.py` lists the columns of two tables, so `REPORTED_ACCOUNT_FACTS` gained
+`switch_over_date` and `switched_from_connection_id` and `RUN_FACTS` gained `before_the_switch`. `test_syncing.py`'s
+run record gained `"before_the_switch": 0`. Both are the approved schema change and no assertion was weakened. A
+sentence I wrote first quoted `service.value.title()`; `test_plain_messages.py` refused it and I changed the code, not
+the test.
+
+**Green runs.** `slice-27-7e` (`scripts/check-slice.sh` over the two new files and `test_schema.py`,
+`test_syncing.py`, `test_plain_messages.py`): `finished name=slice-27-7e exit=0`, `61 passed`, ruff and `mypy --strict`
+clean. `full-27-7b` (`pytest -n auto -m "not docker_stack"` without the serial timing test): `finished
+name=full-27-7b exit=0`, `2161 passed`. The first wide run, `full-27-7`, had the three failures named above.
+
+**Not covered, stated plainly.**
+- **Move feed from a Plaid account back to SimpleFIN** and **PayPal and Venmo existing accounts** have a unit
+  test for the type rule but no integration scenario. `SYN-S59` to `S64` name SimpleFIN to Plaid only.
+- **The account page's switch-over line** and the Move feed dialog are 27.8's.
+- **A `403` for a Member or Viewer on `/move`** is the same Owner check as every other act here; no new test.
+- **Not run:** the frontend tests, the serial timing test, the Docker tests and `scripts/check.sh`.

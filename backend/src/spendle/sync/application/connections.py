@@ -605,6 +605,9 @@ class DisconnectConnection:
         removal = await remove_the_item(self._plaid, item)
         async with self._database.repositories() as repositories:
             await repositories.connections.disconnect(connection.id)
+            # `SYN-R12`, `SYN-R13`, `SYN-R60`: the mappings end with the credential, so each account
+            # the connection fed keeps its history and has no feed.
+            await repositories.reported.unmap_all_for(connection.id)
             await repositories.audit.record(
                 id=new_id(self._clock),
                 household_id=viewer.household_id,

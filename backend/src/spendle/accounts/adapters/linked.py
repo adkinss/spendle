@@ -16,13 +16,17 @@ already holds is refused in the domain rather than by the index.
 
 from __future__ import annotations
 
-from datetime import datetime
+from collections.abc import Sequence
+from datetime import date, datetime
 
+import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from spendle.accounts.adapters import tables
 from spendle.accounts.adapters.accounts import SqlAccounts
-from spendle.accounts.domain.accounts import Actor, LinkedSource, new_account
+from spendle.accounts.adapters.scope import the_accounts_a_member_may_read
+from spendle.accounts.domain.accounts import AccountStatus, Actor, LinkedSource, new_account
 from spendle.accounts.domain.errors import MemberNotFound
 from spendle.shared.domain.money import Money
 from spendle.shared.domain.viewer import Viewer
@@ -79,3 +83,62 @@ class SqlLinkedAccounts:
         except IntegrityError as exc:
             raise MemberNotFound() from exc
         return made.id
+
+    async def feedable(
+        self, account_ids: Sequence[str] | None = None, *, viewer: Viewer
+    ) -> list[tuple[str, str, str, bool, date | None, str | None]]:
+        """`SYN-R60`: the accounts of the household the viewer may read, with what a mapping needs.
+
+        One query: each account's id, name, type, whether it is active, and the newest posted date
+        among its rows that are not deleted, which is `SYN-R62`'s switch-over date, and the
+        connection the account is linked to. The scope is
+        `ACC-R09`'s own, so an account the viewer may not read is absent from the answer.
+        """
+        newest = (
+            sa.select(sa.func.max(tables.transactions.c.posted_date))
+            .where(
+                tables.transactions.c.account_id == tables.accounts.c.id,
+                tables.transactions.c.deleted_at.is_(None),
+            )
+            .scalar_subquery()
+        )
+        found = await self._connection.execute(
+            sa.select(
+                tables.accounts.c.id,
+                tables.accounts.c.name,
+                tables.accounts.c.type,
+                tables.accounts.c.status,
+                tables.accounts.c.connection_id,
+                newest.label("newest_posted_date"),
+            )
+            .where(
+                *the_accounts_a_member_may_read(
+                    household_id=viewer.household_id, member_id=viewer.member_id
+                ),
+                *([] if account_ids is None else [tables.accounts.c.id.in_(list(account_ids))]),
+            )
+            .order_by(tables.accounts.c.name_key, tables.accounts.c.created_at)
+        )
+        return [
+            (
+                str(row["id"]),
+                str(row["name"]),
+                str(row["type"]),
+                str(row["status"]) == AccountStatus.ACTIVE.value,
+                row["newest_posted_date"],
+                None if row["connection_id"] is None else str(row["connection_id"]),
+            )
+            for row in found.mappings()
+        ]
+
+    async def link(self, *, account_id: str, connection_id: str, source_account_id: str) -> None:
+        """`SYN-R60`, `SYN-R61`: the two linked columns, written together, and nothing else.
+
+        One statement, because `a_linked_account_carries_both` makes them one fact. An account that
+        a feed filled before keeps its rows, which this does not touch (`SPD-R18`).
+        """
+        await self._connection.execute(
+            sa.update(tables.accounts)
+            .where(tables.accounts.c.id == account_id)
+            .values(connection_id=connection_id, source_account_id=source_account_id)
+        )

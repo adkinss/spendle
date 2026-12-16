@@ -19,9 +19,10 @@ wherever an act seems important.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
+from uuid import UUID
 
 from spendle.shared.domain.clock import Clock
 from spendle.shared.domain.ids import new_id
@@ -29,7 +30,23 @@ from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.connections import readable_connection
 from spendle.sync.application.ports import Database, Repositories
 from spendle.sync.domain.connections import Connection, require_an_owner
-from spendle.sync.domain.errors import ReportedAccountNotFound
+from spendle.sync.domain.errors import (
+    AccountAlreadyHasAFeed,
+    AMappingNeedsAnAccountOrAName,
+    ConnectionIsGone,
+    ExistingAccountNotFound,
+    FeedCannotMoveToItsOwnConnection,
+    ReportedAccountIsNotMapped,
+    ReportedAccountNotFound,
+)
+from spendle.sync.domain.feeds import (
+    FeedableAccount,
+    looks_like_a_twin,
+    require_a_type_the_service_may_feed,
+    require_an_active_account,
+    the_feed_of,
+    the_service_may_feed,
+)
 from spendle.sync.domain.mapping import (
     ReportedAccount,
     ReportedAccountsSummary,
@@ -45,9 +62,26 @@ from spendle.sync.domain.mapping import (
     require_the_services_type,
     summarize,
 )
+from spendle.sync.domain.services import Service
 
 #: `ACC-R04`: the visibility a mapping leaves alone, which is the one an account is shared with.
 THE_DEFAULT_VISIBILITY = "SHARED"
+
+
+#: `SYN-R61`, `IDN-R51`: the audit record of a moved feed.
+FEED_MOVED_KIND = "feed_moved"
+
+
+@dataclass(frozen=True)
+class Twin:
+    """`SYN-R19`: the other connection that already feeds an account this one looks like, and whose
+    it is. Said on the mapping form before the Owner chooses, and never a reason to refuse.
+    """
+
+    connection_id: str
+    connection_name: str
+    owner_member_id: str
+    owner_name: str
 
 
 @dataclass(frozen=True)
@@ -61,6 +95,8 @@ class ReportedAccountView:
     account: ReportedAccount
     duplicate_of_connection_id: str | None
     no_longer_reported: bool
+    #: `SYN-R19`: a Plaid twin, or nothing.
+    twin: Twin | None = None
 
 
 @dataclass(frozen=True)
@@ -71,6 +107,9 @@ class ReportedAccountsView:
     accounts: tuple[ReportedAccountView, ...]
     counts: ReportedAccountsSummary
     last_reported_at: datetime | None
+    #: `SYN-R60`: the accounts the form offers beside *a new account*: active, with no feed, and
+    #: of a type this connection's service may feed.
+    existing_accounts: tuple[FeedableAccount, ...] = ()
 
 
 def a_view(
@@ -78,8 +117,11 @@ def a_view(
     accounts: list[ReportedAccount],
     *,
     mapped_by_source: Mapping[str, str],
+    twins: Mapping[str, Twin] | None = None,
+    existing_accounts: tuple[FeedableAccount, ...] = (),
 ) -> ReportedAccountsView:
-    """`SYN-R14`, `R19`, `R45`: the rows, the counts, and the two marks the screen shows."""
+    """`SYN-R14`, `R19`, `R45`, `R60`: the rows, the counts, and the marks the screen shows."""
+    found = twins or {}
     return ReportedAccountsView(
         connection=connection,
         accounts=tuple(
@@ -89,11 +131,13 @@ def a_view(
                 no_longer_reported=is_no_longer_reported(
                     one, last_successful_sync_at=connection.last_successful_sync_at
                 ),
+                twin=found.get(one.id),
             )
             for one in accounts
         ),
         counts=summarize(accounts, mapped_by_source=mapped_by_source),
         last_reported_at=last_word_of(accounts),
+        existing_accounts=existing_accounts,
     )
 
 
@@ -121,6 +165,110 @@ def one_view(connection: Connection, account: ReportedAccount) -> ReportedAccoun
     )
 
 
+async def the_twins(
+    repositories: Repositories,
+    *,
+    viewer: Viewer,
+    connection: Connection,
+    fed: Sequence[ReportedAccount],
+) -> dict[str, Twin]:
+    """`SYN-R19`, `PLD-R12`: for each reported account of a Plaid connection that nothing feeds, the
+    other connection's account it looks like, and whose connection that is.
+
+    Only Plaid is read here: the other services' ids are the same across connections, and the
+    duplicate rule reads them (`mapping_of`). Nothing is refused for being a twin.
+    """
+    if connection.service is not Service.PLAID:
+        return {}
+    held = {
+        one.id: one
+        for one in await repositories.connections.all_in(viewer.household_id)
+        if one.is_live
+    }
+    found: dict[str, Twin] = {}
+    for one in await repositories.reported.all_for(connection.id):
+        if one.state is ReportedAccountState.MAPPED:
+            continue
+        for other in fed:
+            holder = held.get(other.connection_id)
+            if holder is None or not looks_like_a_twin(one, other):
+                continue
+            found[one.id] = Twin(
+                connection_id=holder.id,
+                connection_name=holder.name,
+                owner_member_id=holder.created_by_member_id,
+                owner_name=await repositories.members.display_name_of(holder.created_by_member_id),
+            )
+            break
+    return found
+
+
+async def the_existing_accounts(
+    repositories: Repositories,
+    *,
+    viewer: Viewer,
+    connection: Connection,
+    fed: Sequence[ReportedAccount],
+) -> tuple[FeedableAccount, ...]:
+    """`SYN-R60`, `SYN-R15`: the accounts of the household that this connection may feed.
+
+    Active, in the household's currency (every account is, `SPD-R07`), of a type the service may
+    feed, and fed by no live connection. A disconnected connection holds no mapping, so the
+    account it fed is among these (`SYN-R13`, `SYN-S64`).
+    """
+    taken = {one.spendle_account_id for one in fed}
+    return tuple(
+        account
+        for account in (
+            FeedableAccount(*row) for row in await repositories.linked.feedable(viewer=viewer)
+        )
+        if account.is_active
+        and account.id not in taken
+        and the_service_may_feed(type=account.type, service=connection.service)
+    )
+
+
+async def take_an_existing_account(
+    repositories: Repositories,
+    *,
+    viewer: Viewer,
+    connection: Connection,
+    source_account_id: str,
+    account_id: str,
+) -> FeedableAccount:
+    """`SYN-R59`, `SYN-R60`: an account that exists takes a feed from this connection.
+
+    The refusals are asked in the order a member meets them: the account is there (and theirs to
+    read, `ACC-R11`), it is active, its type is one the service feeds, and nothing feeds it. Only
+    then are its two link columns written. Nothing else of the account moves (`SPD-R18`).
+    """
+    try:
+        UUID(account_id)
+    except ValueError:
+        raise ExistingAccountNotFound() from None
+    held = await repositories.linked.feedable([account_id], viewer=viewer)
+    if not held:
+        raise ExistingAccountNotFound()
+    account = FeedableAccount(*held[0])
+    require_an_active_account(account)
+    require_a_type_the_service_may_feed(type=account.type, service=connection.service)
+    feed = the_feed_of(account.id, await repositories.reported.mapped_in(viewer.household_id))
+    if feed is not None:
+        holder = await repositories.connections.find_by_id(
+            feed.connection_id, household_id=viewer.household_id
+        )
+        raise AccountAlreadyHasAFeed(
+            connection_id=feed.connection_id,
+            connection_name=feed.connection_id if holder is None else holder.name,
+        )
+    await repositories.linked.link(
+        account_id=account.id,
+        connection_id=connection.id,
+        source_account_id=source_account_id,
+    )
+    return account
+
+
 class ReadReportedAccounts:
     """`SYN-R14`, `R19`, `R45`: the accounts one connection's bank reported, and what each became.
     An Owner's read (`SYN-R01`), like every other act here. It is also what reports a duplicate: the
@@ -138,11 +286,17 @@ class ReadReportedAccounts:
             connection = await readable_connection(
                 repositories, viewer=viewer, connection_id=connection_id
             )
+            reported = await repositories.reported.all_for(connection.id)
+            fed = await repositories.reported.mapped_in(viewer.household_id)
             return a_view(
                 connection,
-                await repositories.reported.all_for(connection.id),
+                reported,
                 mapped_by_source=await repositories.reported.mappings_by_source_account(
                     viewer.household_id
+                ),
+                twins=await the_twins(repositories, viewer=viewer, connection=connection, fed=fed),
+                existing_accounts=await the_existing_accounts(
+                    repositories, viewer=viewer, connection=connection, fed=fed
                 ),
             )
 
@@ -168,10 +322,11 @@ class MapReportedAccount:
         viewer: Viewer,
         connection_id: str,
         reported_account_id: str,
-        name: str,
-        type: str,
+        name: str | None = None,
+        type: str | None = None,
         visibility: str = THE_DEFAULT_VISIBILITY,
         owner_member_id: str | None = None,
+        existing_account_id: str | None = None,
     ) -> ReportedAccountView:
         """The reported account as it now stands, or the refusal that says why it cannot be mapped.
         The owning member is the form's, and the member who is mapping when the form names none:
@@ -190,12 +345,41 @@ class MapReportedAccount:
             require_mappable(account)
             require_a_kind_that_maps(account)
             require_the_households_currency(account)
-            require_no_duplicate(
-                account,
-                mapped_by_source=await repositories.reported.mappings_by_source_account(
-                    viewer.household_id
-                ),
-            )
+            if existing_account_id is None:
+                require_no_duplicate(
+                    account,
+                    mapped_by_source=await repositories.reported.mappings_by_source_account(
+                        viewer.household_id
+                    ),
+                )
+            if existing_account_id is not None:
+                # `SYN-R60`, `SYN-R62`: an account that exists takes the feed, and the mapping
+                # records the newest date the account holds.
+                taken = await take_an_existing_account(
+                    repositories,
+                    viewer=viewer,
+                    connection=connection,
+                    source_account_id=account.source_account_id,
+                    account_id=existing_account_id,
+                )
+                await repositories.reported.map_to(
+                    account.id,
+                    spendle_account_id=taken.id,
+                    switch_over_date=taken.newest_posted_date,
+                    switched_from_connection_id=taken.linked_connection_id,
+                )
+                return one_view(
+                    connection,
+                    replace(
+                        account,
+                        state=ReportedAccountState.MAPPED,
+                        spendle_account_id=taken.id,
+                        switch_over_date=taken.newest_posted_date,
+                        switched_from_connection_id=taken.linked_connection_id,
+                    ),
+                )
+            if name is None or type is None:
+                raise AMappingNeedsAnAccountOrAName()
             # `SYN-R15`, `VNM-R02`, `PPL-R04`: the type, asked after the three refusals a member
             # meets first, and taken from the rule rather than from the form: a service whose one
             # reported account is the household's balance there has one type, and every other
@@ -281,4 +465,100 @@ class UnmapReportedAccount:
         return one_view(
             connection,
             replace(account, state=ReportedAccountState.UNMAPPED, spendle_account_id=None),
+        )
+
+
+class MoveFeed:
+    """`SYN-R61`, `SYN-S61`: a mapped account's feed moves to a reported account of another live
+    connection that is not mapped, in one act.
+
+    The old mapping ends as `SYN-R20` ends one, the new one names the same account, and the account,
+    its rows, its splits, its links, its categories and its tags are not touched (`SPD-R18`). The
+    switch-over date is the newest posted date the account holds (`SYN-R62`). One audit record
+    names both connections (`IDN-R51`). It is one transaction, so a refusal anywhere leaves the old
+    feed as it was.
+    """
+
+    def __init__(self, *, database: Database, clock: Clock) -> None:
+        self._database = database
+        self._clock = clock
+
+    async def __call__(
+        self,
+        *,
+        viewer: Viewer,
+        connection_id: str,
+        reported_account_id: str,
+        to_connection_id: str,
+        to_reported_account_id: str,
+    ) -> ReportedAccountView:
+        """The new mapping as it now stands, or the refusal that says why the feed cannot move."""
+        require_an_owner(viewer)
+        now = self._clock.now()
+        if to_connection_id == connection_id:
+            raise FeedCannotMoveToItsOwnConnection()
+        async with self._database.repositories() as repositories:
+            from_connection = await readable_connection(
+                repositories, viewer=viewer, connection_id=connection_id
+            )
+            to_connection = await readable_connection(
+                repositories, viewer=viewer, connection_id=to_connection_id
+            )
+            if not to_connection.is_live:
+                raise ConnectionIsGone()
+            old = await the_reported_account(
+                repositories, connection=from_connection, reported_account_id=reported_account_id
+            )
+            require_a_mapping_to_remove(old)
+            new = await the_reported_account(
+                repositories,
+                connection=to_connection,
+                reported_account_id=to_reported_account_id,
+            )
+            require_mappable(new)
+            require_a_kind_that_maps(new)
+            require_the_households_currency(new)
+            account_id = old.spendle_account_id
+            if account_id is None:
+                raise ReportedAccountIsNotMapped()
+            held = await repositories.linked.feedable([account_id], viewer=viewer)
+            if not held:
+                raise ExistingAccountNotFound()
+            account = FeedableAccount(*held[0])
+            require_a_type_the_service_may_feed(type=account.type, service=to_connection.service)
+            await repositories.reported.unmap(old.id)
+            await repositories.linked.link(
+                account_id=account.id,
+                connection_id=to_connection.id,
+                source_account_id=new.source_account_id,
+            )
+            await repositories.reported.map_to(
+                new.id,
+                spendle_account_id=account.id,
+                switch_over_date=account.newest_posted_date,
+                switched_from_connection_id=from_connection.id,
+            )
+            await repositories.audit.record(
+                id=new_id(self._clock),
+                household_id=viewer.household_id,
+                acting_member_id=viewer.member_id,
+                kind=FEED_MOVED_KIND,
+                at=now,
+                details={
+                    "account_id": account.id,
+                    "from_connection_id": from_connection.id,
+                    "from_connection_name": from_connection.name,
+                    "to_connection_id": to_connection.id,
+                    "to_connection_name": to_connection.name,
+                },
+            )
+        return one_view(
+            to_connection,
+            replace(
+                new,
+                state=ReportedAccountState.MAPPED,
+                spendle_account_id=account.id,
+                switch_over_date=account.newest_posted_date,
+                switched_from_connection_id=from_connection.id,
+            ),
         )

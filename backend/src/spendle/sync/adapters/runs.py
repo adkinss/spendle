@@ -71,6 +71,7 @@ class SqlSyncRuns:
                 snapshots_written=run.counts.snapshots,
                 changed_at_bank=run.counts.changed_at_bank,
                 withdrawn_at_bank=run.counts.withdrawn_at_bank,
+                before_the_switch=run.counts.before_the_switch,
                 error_text=run.error_text,
             )
         )
@@ -134,6 +135,7 @@ def _a_run(row: RowMapping) -> SyncRun:
             snapshots=row["snapshots_written"],
             changed_at_bank=row["changed_at_bank"],
             withdrawn_at_bank=row["withdrawn_at_bank"],
+            before_the_switch=row["before_the_switch"],
         ),
         error_text=row["error_text"],
     )

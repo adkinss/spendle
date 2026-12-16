@@ -139,6 +139,24 @@ def _instant(value: datetime | None) -> str | None:
     return None if value is None else value.isoformat()
 
 
+class TwinFacts(BaseModel):
+    """`SYN-R19`, `SYN-S63`: the other connection that feeds an account this one looks like."""
+
+    connection_id: str
+    connection_name: str
+    owner_member_id: str
+    owner_name: str
+
+
+class ExistingAccountFacts(BaseModel):
+    """`SYN-R60`: an account the mapping form offers beside *a new account*."""
+
+    id: str
+    name: str
+    type: str
+    newest_posted_date: str | None
+
+
 class ReportedAccountFacts(BaseModel):
     """`SYN-R14`, `R15`, `R19`, `R45`: one reported account as a response carries it. Every fact the
     rules name is here and nothing derived is left out: the state is what the Owner decided
@@ -162,6 +180,9 @@ class ReportedAccountFacts(BaseModel):
     kind: str | None
     subtype: str | None
     not_mappable_because: str | None
+    twin: TwinFacts | None
+    switch_over_date: str | None
+    switched_from_connection_id: str | None
 
 
 class ReportedAccountCounts(BaseModel):
@@ -186,6 +207,7 @@ class ReportedAccountsFacts(BaseModel):
     last_reported_at: str | None
     counts: ReportedAccountCounts
     accounts: list[ReportedAccountFacts]
+    existing_accounts: list[ExistingAccountFacts]
 
 
 class MadeReportedAccountFacts(BaseModel):
@@ -216,6 +238,7 @@ class RunFacts(BaseModel):
     snapshots: int
     changed_at_bank: int
     withdrawn_at_bank: int
+    before_the_switch: int
     error_text: str | None
 
 
@@ -278,6 +301,7 @@ def run_facts(run: SyncRun) -> RunFacts:
         snapshots=run.counts.snapshots,
         changed_at_bank=run.counts.changed_at_bank,
         withdrawn_at_bank=run.counts.withdrawn_at_bank,
+        before_the_switch=run.counts.before_the_switch,
         error_text=run.error_text,
     )
 
@@ -498,6 +522,22 @@ def reported_account_facts(view: ReportedAccountView) -> ReportedAccountFacts:
         kind=view.account.kind,
         subtype=view.account.subtype,
         not_mappable_because=why_not_mappable(view.account),
+        twin=(
+            None
+            if view.twin is None
+            else TwinFacts(
+                connection_id=view.twin.connection_id,
+                connection_name=view.twin.connection_name,
+                owner_member_id=view.twin.owner_member_id,
+                owner_name=view.twin.owner_name,
+            )
+        ),
+        switch_over_date=(
+            None
+            if view.account.switch_over_date is None
+            else view.account.switch_over_date.isoformat()
+        ),
+        switched_from_connection_id=view.account.switched_from_connection_id,
     )
 
 
@@ -515,4 +555,15 @@ def reported_accounts_facts(view: ReportedAccountsView) -> ReportedAccountsFacts
             duplicates=view.counts.duplicates,
         ),
         accounts=[reported_account_facts(one) for one in view.accounts],
+        existing_accounts=[
+            ExistingAccountFacts(
+                id=one.id,
+                name=one.name,
+                type=one.type,
+                newest_posted_date=(
+                    None if one.newest_posted_date is None else one.newest_posted_date.isoformat()
+                ),
+            )
+            for one in view.existing_accounts
+        ],
     )

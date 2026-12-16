@@ -189,6 +189,14 @@ connection_accounts = sa.Table(
     sa.Column("mask", sa.Text, nullable=True),
     sa.Column("kind", sa.Text, nullable=True),
     sa.Column("subtype", sa.Text, nullable=True),
+    # `SYN-R62`: a mapping made onto an account that exists records the newest posted date the
+    # account held, and the connection that fed it before. Both belong to a mapping.
+    sa.Column("switch_over_date", sa.Date, nullable=True),
+    sa.Column("switched_from_connection_id", sa.Uuid(as_uuid=False), nullable=True),
+    sa.CheckConstraint(
+        "(switch_over_date IS NULL AND switched_from_connection_id IS NULL) OR state = 'MAPPED'",
+        name="a_switch_over_belongs_to_a_mapping",
+    ),
     sa.CheckConstraint(not_blank("source_account_id"), name="source_account_id_is_not_blank"),
     sa.CheckConstraint(not_blank("currency"), name="currency_is_not_blank"),
     sa.CheckConstraint(f"state IN ({MAPPING_STATE_IN})", name="state_is_one_of_three"),
@@ -233,6 +241,9 @@ sync_runs = sa.Table(
     # `PLD-R16`: the rows the bank changed or withdrew after Spendle stored them. Plaid's alone.
     sa.Column("changed_at_bank", sa.Integer, nullable=False, server_default=sa.text("0")),
     sa.Column("withdrawn_at_bank", sa.Integer, nullable=False, server_default=sa.text("0")),
+    # `SYN-R62`: the rows a moved or existing account's feed did not store, being dated on or
+    # before the switch-over date.
+    sa.Column("before_the_switch", sa.Integer, nullable=False, server_default=sa.text("0")),
     # `SYN-R44`, `SYN-R49`: the source's own sentence about a failure, and never a description.
     sa.Column("error_text", sa.Text, nullable=True),
     sa.CheckConstraint(f"outcome IS NULL OR outcome IN ({RUN_OUTCOME_IN})", name="outcome_is_one"),
@@ -252,6 +263,7 @@ sync_runs = sa.Table(
     sa.CheckConstraint(
         "changed_at_bank >= 0 AND withdrawn_at_bank >= 0", name="a_bank_count_is_not_negative"
     ),
+    sa.CheckConstraint("before_the_switch >= 0", name="the_switch_count_is_not_negative"),
     sa.CheckConstraint(
         f"error_text IS NULL OR {not_blank('error_text')}", name="an_error_text_is_not_blank"
     ),
