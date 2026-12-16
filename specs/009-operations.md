@@ -90,11 +90,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   backup hour.
 - **OPS-R19** Retention SHALL keep the last 14 backups and SHALL delete older ones, and the retention
   pass SHALL never delete the newest (`SPD-R28`).
-- **OPS-R20** A backup SHALL contain every connection's credential — the SimpleFIN Access URL and the
-  PayPal client ID and secret — only in its encrypted form (`SYN-R09`, `PPL-R05`), and SHALL NOT contain
-  the encryption key. *(restated 2026-12-13 by
-  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which added the PayPal
-  credential.)*
+- **OPS-R20** A backup SHALL contain every connection's credential — the SimpleFIN Access URL, the
+  PayPal client ID and secret, and the Plaid access token — and the household's Plaid keys, only in
+  their encrypted form (`SYN-R09`, `PPL-R05`, `PLD-R02`), and SHALL NOT contain the encryption key.
+  *(restated 2026-12-13 by `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which
+  added the PayPal credential, and on 2026-12-15 by
+  `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`, which added Plaid's.)*
 - **OPS-R21** The documentation SHALL state that the encryption key is kept outside the backup, that
   losing it makes the connection unusable and forces a re-attach (`SYN-R33`), and where to keep it.
 - **OPS-R22** A backup that cannot be written SHALL be recorded as a failure and SHALL NOT delete an
@@ -154,8 +155,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 - **OPS-R38** A raise in log detail for debugging SHALL be a setting that an Owner can turn on, SHALL
   be recorded in the audit trail, and SHALL still redact credentials.
 - **OPS-R39** Every browser response SHALL carry a Content Security Policy that allows only the
-  application's own script and style, `X-Content-Type-Options: nosniff`, a frame policy that prevents
-  the application being embedded in another page, and a referrer policy.
+  application's own script and style, **and Plaid Link's script, frame and API host for the environment
+  that `PLAID_ENV` names (`PLD-R05`)**, `X-Content-Type-Options: nosniff`, a frame policy that prevents
+  the application being embedded in another page, and a referrer policy. *(restated 2026-12-15 by
+  `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`.)*
 
 
 ---

@@ -9,8 +9,11 @@
   stored, what happens when a service fails, and the record of each run. *(Widened on 2026-12-13 by
   `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which gave the connections a
   second service and a way of reading, and again the same day by
-  `docs/amendments/015-venmo-the-statement-file-and-the-wallet.md`, which gave them a third. The PayPal
-  service itself is `specs/014-paypal.md`, and the Venmo service is `specs/015-venmo.md`.)*
+  `docs/amendments/015-venmo-the-statement-file-and-the-wallet.md`, which gave them a third, and again on
+  2026-12-15 by `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`, which gave them
+  a fourth and added the rule that one account has one feed. The PayPal service itself is
+  `specs/014-paypal.md`, the Venmo service is `specs/015-venmo.md`, and the Plaid service is
+  `specs/016-plaid.md`.)*
 
 ---
 
@@ -59,11 +62,12 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   retried.
 - **SYN-R05** Spendle SHALL NOT send any other request to the claim address, and SHALL NOT send the
   setup token anywhere else.
-- **SYN-R06** *(restated 2026-12-13)* A household SHALL hold at most a fixed number of live connections
-  **of each service** (`SYN-R53`), and a new connection beyond its own service's number SHALL be refused
-  without storing anything. The number for `SIMPLEFIN` SHALL be 5, the number for `PAYPAL` SHALL be 5,
-  counted over its connections of both ways (`PPL-R01`), and the number for `VENMO` SHALL be 5, counted
-  over its connections, which are all of one way (`VNM-R01`). A connection whose state is
+- **SYN-R06** *(restated 2026-12-13 and 2026-12-15)* A household SHALL hold at most a fixed number of live
+  connections **of each service** (`SYN-R53`), and a new connection beyond its own service's number SHALL
+  be refused without storing anything. The number for `SIMPLEFIN` SHALL be 5, the number for `PAYPAL`
+  SHALL be 5, counted over its connections of both ways (`PPL-R01`), the number for `VENMO` SHALL be 5,
+  counted over its connections, which are all of one way (`VNM-R01`), and the number for `PLAID` SHALL be
+  **10**, the number of Items a Plaid Trial team holds (`PLD-R04`). A connection whose state is
   `DISCONNECTED` SHALL NOT count. The refusal SHALL name the service and its number.
 - **SYN-R07** *(restated 2026-12-13)* A connection SHALL have: an id, the household id, a name, its
   service (`SYN-R53`), the way it reads (`SYN-R58`), its encrypted credential when it reads by sync, its
@@ -109,23 +113,31 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   time, naming the currency, and SHALL NOT be mapped (`SPD-R07`).
 - **SYN-R18** A reported account that is mapped twice SHALL be refused: one reported account SHALL map
   to exactly one Spendle account.
-- **SYN-R19** A reported account that is shared between two connections SHALL be reported to the Owner
-  as a duplicate, and only the first mapping SHALL be synced.
+- **SYN-R19** *(restated 2026-12-15)* A reported account that looks like an account another live
+  connection already feeds SHALL be reported to the Owner as a twin on the mapping form, which names the
+  other connection and its Owner, before the Owner chooses. *Looks like* SHALL be the same source account
+  id for a service whose ids are the same across connections, and the same institution, the same last
+  digits and the same type for `PLAID` (`PLD-R12`). A twin SHALL NOT be refused for being a twin. One
+  account SHALL still have one feed (`SYN-R59`).
 - **SYN-R20** An Owner SHALL be able to unmap a linked account, which stops it syncing and keeps its
   history (`SYN-R13`).
 
 ### 3.4 When a sync runs and what it fetches
 
-- **SYN-R21** A sync SHALL run once a day for each active connection at the household's sync hour,
-  which defaults to 06:00 in the household's time zone and is set by an Owner. A connection that reads by
-  file SHALL NOT be synced on the schedule or by hand. *(restated 2026-12-13.)*
+- **SYN-R21** A sync SHALL run once a day for each active connection by sync, of every service that
+  reads by sync, `PLAID` included, at the household's sync hour, which defaults to 06:00 in the
+  household's time zone and is set by an Owner. A connection that reads by file SHALL NOT be synced on
+  the schedule or by hand. *(restated 2026-12-13 and 2026-12-15.)*
 - **SYN-R22** An Owner SHALL be able to start a sync by hand, at most once per hour per connection. A
   second attempt inside that hour SHALL be refused, and the refusal SHALL say when the next one is
   allowed.
-- **SYN-R23** A sync SHALL ask for one window per connection: `start-date` at the start of the day 7
-  days before the date of the connection's last successful sync, so a transaction that posts late is
-  still caught, and `end-date` at the start of today. A connection that has never synced SHALL ask
-  for the last 90 days.
+- **SYN-R23** *(restated 2026-12-15)* The window of this rule SHALL be how SimpleFIN and PayPal are
+  read. A sync SHALL ask for one window per connection: `start-date` at the start of the day 7 days
+  before the date of the connection's last successful sync, so a transaction that posts late is still
+  caught, and `end-date` at the start of today. A connection that has never synced SHALL ask for the last
+  90 days. A service that reads by a cursor (`PLD-R09`) SHALL be read from the cursor its last successful
+  run stored, and from none on its first run, with the 90 days asked for when the connection is made
+  (`PLD-R06`).
 - **SYN-R24** A sync SHALL fetch balances and transactions together, and SHALL record one balance
   snapshot per reported account it syncs.
 - **SYN-R25** A sync SHALL NOT fetch pending transactions: it SHALL leave the `pending` parameter
@@ -224,7 +236,7 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
 
 - **SYN-R53** A connection SHALL record the **service** it was made with, set when it is made and never
   changed afterwards. The services SHALL be a fixed list that a later specification extends; in this
-  version the list SHALL be `SIMPLEFIN`, `PAYPAL` and `VENMO` *(restated 2026-12-13)*. Every
+  version the list SHALL be `SIMPLEFIN`, `PAYPAL`, `VENMO` and `PLAID` *(restated 2026-12-15)*. Every
   connection the household held before this rule SHALL be a `SIMPLEFIN` connection. The service SHALL be
   part of the facts every connection read answers with (`SYN-R07`).
 
@@ -243,8 +255,9 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   accounts synced, the sync hour and the last sync.
 
 - **SYN-R55** Above the table the connections screen SHALL draw a box headed **Add connection**, which
-  holds one tile for each service of `SYN-R53`: **SimpleFIN Bridge**, **PayPal** and **Venmo statement**
-  *(restated 2026-12-13)*. A tile SHALL name its service in words beside its mark,
+  holds one tile for each service of `SYN-R53`: **SimpleFIN Bridge**, **Plaid**, **PayPal** and **Venmo
+  statement** *(restated 2026-12-15)*. The Plaid tile SHALL open the Plaid page of `PLD-R01` to
+  `PLD-R05`. A tile SHALL name its service in words beside its mark,
   SHALL say how many of that service's live connections the household holds against its number
   (`SYN-R06`), and SHALL open that service's own page. The SimpleFIN page SHALL hold the claim of
   `SYN-R02` to `SYN-R08`: an optional name, the setup token, and **Connect**; a claim that succeeds SHALL
@@ -271,14 +284,35 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   token (`SYN-R33`) — read as **Reconnect** for a `DISCONNECTED` connection — the check of a connection
   never checked (`SYN-R08`), and, apart from the rest, **Disconnect** (`SYN-R12`) and, for a connection
   never checked, **Remove** (`SYN-R52`). Edit SHALL offer **New client ID and secret** in place of the
-  setup token for a PayPal connection by sync (`PPL-R07`), and neither for a connection by file *(restated
-  2026-12-13)*. Each of the two acts that remove SHALL open the confirmation it
+  setup token for a PayPal connection by sync (`PPL-R07`), neither for a connection by file, and
+  **Reconnect with Plaid** in place of the setup token for a Plaid connection (`PLD-R08`). For every
+  mapped account Edit SHALL offer **Move feed** (`SYN-R61`) *(restated 2026-12-13 and 2026-12-15)*.
+  Each of the two acts that remove SHALL open the confirmation it
   opens today and SHALL send nothing itself (`SPD-R38`).
 
 - **SYN-R58** *(added 2026-12-13)* A connection SHALL record the **way it reads**, `SYNC` or `FILE`, set
   when it is made and never changed afterwards. Every connection the household held before this rule, and
   every `SIMPLEFIN` connection, SHALL read by `SYNC`. A connection by `FILE` SHALL hold no credential, and
   the rule that a removed connection holds no credential (`SYN-R12`) SHALL hold for both ways.
+
+### 3.11 One feed for one account, and moving a feed *(added 2026-12-15)*
+
+- **SYN-R59** A Spendle account SHALL be fed by at most one reported account of one live connection. A
+  mapping that would give a fed account a second feed SHALL be refused, naming the connection that feeds
+  it, and the database SHALL hold the rule whatever a client sends.
+- **SYN-R60** An Owner SHALL be able to map a reported account to an **existing** account: an active
+  account of the household that no live connection feeds, in the household's currency, and of a type the
+  service may feed (`SYN-R15`). The account's rows, splits, links, categories and tags SHALL be unchanged
+  by the mapping.
+- **SYN-R61** An Owner SHALL be able to **move** a mapped account's feed to a reported account of another
+  live connection that is not mapped, in one act after a confirmation that names both connections. The old
+  mapping SHALL end as `SYN-R20` ends one, the account and everything it holds SHALL be unchanged, and the
+  act SHALL be recorded in the audit trail with both connections named (`IDN-R51`).
+- **SYN-R62** A mapping made by `SYN-R60` or `SYN-R61` SHALL record a **switch-over date**: the newest
+  posted date among the account's live rows, or none when it holds none. A sync of that mapping SHALL NOT
+  store a row dated on or before the switch-over date, SHALL count each such row as *before the switch* in
+  the run's record (`SYN-R47`), and SHALL change nothing else. The account's page SHALL name the date and
+  the connection that fed it before.
 
 ---
 
@@ -496,3 +530,30 @@ off. A check against the real SimpleFIN Bridge is a manual step at the end of th
   refused and says that this connection reads files. *(Added on 2026-12-13 by
   `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`.)*
 
+
+### 5.11 One feed for one account, and moving a feed (`SYN-R59` to `SYN-R62`, added 2026-12-15)
+
+- **SYN-S59** *(R59)* GIVEN an account that a SimpleFIN connection feeds, WHEN a Plaid reported account is
+  mapped onto it, THEN the mapping is refused naming the SimpleFIN connection and nothing changes; and WHEN
+  the same is sent straight to the database, THEN the unique index refuses it. *(Added on 2026-12-15 by
+  `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`.)*
+- **SYN-S60** *(R60, R62)* GIVEN an account with no feed that holds rows up to 2026-11-30, WHEN a Plaid
+  reported account is mapped onto it, THEN the account keeps every row, split, link, category and tag, and
+  the mapping's switch-over date is 2026-11-30. *(Added on 2026-12-15 by
+  `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`.)*
+- **SYN-S61** *(R61)* GIVEN *Joint Checking* fed by a SimpleFIN connection, WHEN its feed is moved to a Plaid
+  reported account and the confirmation is pressed, THEN the account is fed by Plaid alone, the SimpleFIN
+  mapping is ended, nothing the account held has changed, and the audit trail holds one record naming both
+  connections; and WHEN the confirmation is cancelled, THEN nothing is sent. *(Added on 2026-12-15 by
+  `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`.)*
+- **SYN-S62** *(R62)* GIVEN a moved feed with a switch-over date of 2026-11-30, WHEN the first Plaid sync
+  reports rows dated 2026-11-29, 2026-11-30 and 2026-12-01, THEN only the 2026-12-01 row is stored, the run
+  counts two *before the switch*, and running it again stores nothing new. *(Added on 2026-12-15 by
+  `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`.)*
+- **SYN-S63** *(R19)* GIVEN two Plaid connections of two Owners that both report an account at one bank
+  ending in `4821` of type checking, and the first is mapped, WHEN the second's mapping form is read, THEN it
+  names the twin, the first connection and its Owner, and still offers to map, to ignore, and to move the
+  feed. *(Added on 2026-12-15 by `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`.)*
+- **SYN-S64** *(R13, R60)* GIVEN a disconnected SimpleFIN connection whose account kept its history, WHEN a
+  Plaid reported account's mapping form is read, THEN that account is offered as an existing account. *(Added
+  on 2026-12-15 by `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`.)*

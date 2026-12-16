@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Accounts · Joint Checking</title>
+    <!--
+      An account's page, with the line about its feed (`SYN-R62`, `SYN-S60`, `SYN-S62`). What this change draws.
+
+      The account's page names the connection that reads it, the connection that read it before, the
+      switch-over date, and how many transactions the date kept out. A row that Plaid sends for a date on or
+      before the switch is not stored. The number is the member's way to see what the price of the move was.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-02-accounts/accounts.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="../phase-23-paypal/change.css" />
+    <link rel="stylesheet" href="../phase-24-venmo/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" /></symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" /></symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" /></symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" /></symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" /></symbol>
+      <symbol id="glyph-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <h1 class="page__title">Joint Checking</h1>
+            <p class="page__subtitle">Checking · First Platypus Bank · owned by Sam Rivera · Shared · read by Plaid</p>
+          </div>
+          <div class="form__actions"><button class="button" type="button">Import a file</button><button class="button button--primary" type="button">Add a transaction</button></div>
+        </div>
+        <nav class="subnav" aria-label="Money"><span class="subnav__item">Transactions</span><span class="subnav__item subnav__item--active" aria-current="page">Accounts</span></nav>
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-2)">Where this account reads from</h2>
+          <div class="feed-line"><span><strong>First Platypus Bank (Plaid)</strong> reads this account since 12 Nov 2026. Northfield Bank (SimpleFIN) read it before. Spendle stores no transaction dated on or before <strong>11 Nov 2026</strong> from Plaid, because the account held those when it moved.</span></div>
+          <div class="kv">
+            <span class="kv__item"><span class="kv__label">Read by</span><span class="kv__value"><a href="view-plaid.html">First Platypus Bank</a></span></span>
+            <span class="kv__item"><span class="kv__label">Read before by</span><span class="kv__value">Northfield Bank (SimpleFIN)</span></span>
+            <span class="kv__item"><span class="kv__label">Switch-over date</span><span class="kv__value">11 Nov 2026</span></span>
+            <span class="kv__item"><span class="kv__label">Skipped since</span><span class="kv__value">31 transactions</span></span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

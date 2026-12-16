@@ -452,6 +452,13 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM", "PPL"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 577 after the user's approval of 2026-12-15,
+    # `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md` (D73):
+    # `specs/016-plaid.md` (code `PLD`, 24 scenarios, `PLD-S01` to `PLD-S24`), and `SYN-S59` to
+    # `SYN-S64`, one feed for one account, the existing account, Move feed, the switch-over date,
+    # the twin, and an account freed by a disconnect. `SPD-R29`, `SPD-R30`, `OPS-R20` and `OPS-R39`
+    # and seven `SYN` requirements are restated, and `SYN-R59` to `SYN-R62` are added, so the tree
+    # gains exactly thirty. This is the phase 27 amendment applied to the specs in slice 27.1.
     # 547 after the user's approval of 2026-12-14,
     # `docs/amendments/003-simplefin-a-wallet-a-mapping-creates.md` (D71): `VNM-S17`, `PPL-S26`.
     # A balance mapped as anything but a wallet is refused, and the same mapping as `WALLET` is
@@ -527,7 +534,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 547, f"the specs define 547 scenarios; the checker counted {total}"
+    assert total == 577, f"the specs define 577 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 59 after the user's approval of 2026-12-12,
@@ -593,7 +600,10 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `docs/amendments/003-simplefin-redirects-and-what-a-failure-said.md` (D54):
         # `SYN-S47` is the one redirect a read follows, `SYN-S48` the target the address
         # rule refuses, and `SYN-S49` the sentence that names the kind of failure.
-        "SYN": 58,
+        # 64 after the user's approval of 2026-12-15,
+        # `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md` (D73): `SYN-S59`
+        # to `SYN-S64`, six scenarios, and `SYN-R59` to `SYN-R62` added.
+        "SYN": 64,
         # 42 after the user's approval of 2026-12-12,
         # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `CAT-S42`,
         # a category's monthly spending with a purchase and its funding linked as paid through.
@@ -714,6 +724,8 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `VNM-S16` added by the review of the same day, the state sentence of a connection by file.
         # The phase 24 slices build it; the whole battery at 24.6 names every one.
         "VNM": 17,
+        # 24 on 2026-12-15, `specs/016-plaid.md` (D73): `PLD-S01` to `PLD-S24`.
+        "PLD": 24,
     }
     assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
 

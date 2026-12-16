@@ -1,0 +1,124 @@
+/*
+ * The sheet this change adds — docs/mocks/phase-27-plaid/change.css
+ *
+ * Every page here loads the sheets the approved connections pages load (`../phase-00-foundation/tokens.css`
+ * and `sheet.css`, `../phase-16-tags/nav.css` and `tags.css`, `../phase-04-categories/categories.css`,
+ * `../phase-02-accounts/accounts.css` for the dialog, the filter phase's `change.css`), the connections
+ * phase's `../phase-21-connections/change.css`, the PayPal phase's `../phase-23-paypal/change.css` and the
+ * Venmo phase's `../phase-24-venmo/change.css`. Nothing of those is repeated here.
+ *
+ * What is here is only what this change is: the household's keys, the choice between a new account and an
+ * existing one, the twin warning's list, the stand-in for Plaid's own Link window, and the account's line
+ * about the switch-over date.
+ */
+
+/* ── Four tiles in one row ───────────────────────────────────────────────────────────────────── */
+
+/* Phase 21's tile is 21rem wide, which holds three tiles in a row at 1440. A fourth service would wrap
+   onto a second row, so the tile is a little narrower here and four stand in one row. A narrow window
+   still wraps them, as phase 21's rule at the bottom of its sheet does. */
+.services .service {
+  width: 18.5rem;
+}
+
+/* ── The household's keys ────────────────────────────────────────────────────────────────────── */
+
+/* The keys are two boxes and a button on one band. The secret is never drawn back, so a saved set shows
+   the client ID's last four characters and a row of dots for the secret (`PLD-R02`). */
+.keys-saved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin-top: var(--space-3);
+}
+
+.keys-saved__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.keys-saved__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.keys-saved__value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── A new account or an existing one ────────────────────────────────────────────────────────── */
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+.choice--on {
+  border-color: var(--primary);
+}
+
+.choice input {
+  margin-top: 0.25rem;
+}
+
+.choice__words {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.choice__what {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* ── A twin, named on the form ───────────────────────────────────────────────────────────────── */
+
+.twin-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+/* ── Plaid's own window ──────────────────────────────────────────────────────────────────────── */
+
+/* Link runs in Plaid's frame and Spendle cannot draw it, so the page shows a plain stand-in, labelled as
+   Plaid's, and nothing in it is a design of ours. It shows only where Link sits and what Spendle knows
+   about it. */
+.link-stand-in {
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: var(--space-6);
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-high);
+  text-align: center;
+}
+
+.link-stand-in__title {
+  margin: 0 0 var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+/* ── The switch-over line of an account ──────────────────────────────────────────────────────── */
+
+.feed-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.feed-line strong {
+  color: var(--text);
+}

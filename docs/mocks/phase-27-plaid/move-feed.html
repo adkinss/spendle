@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · First Platypus Bank · Move feed</title>
+    <!--
+      Move feed on a Plaid connection (`SYN-R61`, `SYN-R62`, `SYN-S61`, `SYN-S62`).
+      Step 1: the reported accounts of the household's other live connections that no account uses (`SYN-R61`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-02-accounts/accounts.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="../phase-23-paypal/change.css" />
+    <link rel="stylesheet" href="../phase-24-venmo/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" /></symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" /></symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" /></symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" /></symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" /></symbol>
+      <symbol id="glyph-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <p class="field__hint" style="margin: 0 0 var(--space-2)"><a href="connections.html">Connections</a> › <a href="view-plaid.html">First Platypus Bank</a> › Edit</p>
+          <div class="view-head">
+            <span class="view-head__name">
+              <h1 class="page__title" style="margin: 0">Edit First Platypus Bank</h1>
+              <span class="pill pill--positive">Active</span>
+              <span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-link" /></svg></span>Plaid<span class="way-word">by sync</span></span>
+            </span>
+            <span class="view-head__acts"><a class="button" href="view-plaid.html">View</a></span>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+        <section class="panel">
+          <h2 class="panel__title">Name</h2>
+          <div class="form form--row" style="margin-top: var(--space-3)">
+            <div class="field"><label class="field__label" for="rename">Name</label><input class="input" id="rename" value="First Platypus Bank" /><span class="field__hint">1 to 64 characters. The accounts keep their own names.</span></div>
+            <div class="form__actions form__actions--on-band"><button class="button button--primary" type="button">Save the name</button></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2 class="panel__title">Select the accounts</h2>
+          <p class="field__hint" style="margin: var(--space-1) 0 var(--space-4)">Plaid reports these accounts for First Platypus Bank. Spendle reads only the accounts that you add.</p>
+          <div class="table-scroll">
+            <table class="money-table ledger ledger--unwrap">
+              <thead><tr><th scope="col">Account</th><th scope="col">Currency</th><th class="amount" scope="col">Balance</th><th scope="col">In Spendle</th><th scope="col">Actions</th></tr></thead>
+              <tbody>
+                <tr><td><span class="cell__name">Plaid Checking</span><span class="cell__sub">Checking · ends in 4821</span></td><td>USD</td><td class="amount money">$2,418.07</td><td><span class="cell__name"><a href="account-feed.html">Joint Checking</a></span><span class="cell__sub">Checking · shared · Sam · read since 12 Nov 2026</span></td><td><span class="cell__actions"><button class="button button--small" type="button">Move feed</button><button class="button button--small" type="button">Stop the sync</button></span></td></tr>
+                <tr><td><span class="cell__name">Plaid Credit Card</span><span class="cell__sub">Credit card · ends in 0093</span></td><td>USD</td><td class="amount money">−$612.40</td><td><span class="cell__name">Rewards Card</span><span class="cell__sub">Credit card · shared · Sam</span></td><td><span class="cell__actions"><button class="button button--small" type="button">Move feed</button><button class="button button--small" type="button">Stop the sync</button></span></td></tr>
+                <tr><td><span class="cell__name">Plaid Money Market</span><span class="cell__sub">Savings · ends in 7712</span></td><td>USD</td><td class="amount money">$9,850.00</td><td><span class="cell__name">Not added</span></td><td><span class="cell__actions"><button class="button button--small" type="button">Add</button><button class="button button--small" type="button">Ignore</button></span></td></tr>
+                <tr><td><span class="cell__name">Plaid Brokerage</span><span class="cell__sub">Investment · ends in 5530</span></td><td>USD</td><td class="amount money">$41,200.00</td><td><span class="cell__name">Cannot be added</span><span class="cell__sub">Spendle reads bank and card accounts. It does not read investment accounts.</span></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <div class="overlay">
+          <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="move-title">
+            <h2 class="dialog__title" id="move-title">Move the feed of Joint Checking?</h2>
+            <p class="dialog__body">Choose the account at another connection that Spendle reads from now on.</p>
+            <div class="form" style="margin-top: var(--space-4)">
+              <div class="field">
+                <label class="field__label" for="move-to">Read it from</label>
+                <select class="select" id="move-to">
+                  <option selected>Northfield Bank (SimpleFIN, Sam) · Joint Checking</option>
+                  <option>Lakeside Bank (SimpleFIN, Alex) · Everyday Checking</option>
+                  <option>Harbor Credit Union (Plaid, Alex) · Plaid Checking, ends in 4821</option>
+                </select>
+                <span class="field__hint">This list holds the accounts of your other connections that Spendle does not read yet.</span>
+              </div>
+            </div>
+            <div class="dialog__actions"><button class="button" type="button">Cancel</button><button class="button button--primary" type="button">Continue</button></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · Connect a bank</title>
+    <!--
+      Connect a bank (`PLD-R05`, `PLD-R06`, `PLD-R07`, `PLD-S06`, `PLD-S08`, `PLD-S09`). What this change draws.
+
+      Plaid Link runs in Plaid's own frame, so Spendle cannot draw it. The page shows a plain stand-in
+      labelled as Plaid's, drawn only to show where it sits. The test of this page gives it a stand-in
+      `Plaid.create` too. What Spendle owns is drawn: the page behind the window, the state after success,
+      the words when the member closes the window (nothing is stored), and the wait while the server swaps
+      the public token for an access token.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-02-accounts/accounts.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="../phase-23-paypal/change.css" />
+    <link rel="stylesheet" href="../phase-24-venmo/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" /></symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" /></symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" /></symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" /></symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" /></symbol>
+      <symbol id="glyph-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <p class="field__hint" style="margin: 0 0 var(--space-2)"><a href="connections.html">Connections</a> › <a href="add-plaid.html">Add Plaid</a> › Connect a bank</p>
+          <h1 class="page__title">Connect a bank</h1>
+          <p class="page__subtitle">Plaid opens its own window. You sign in to your bank in that window.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+        <div class="grid-2">
+          <section class="panel">
+            <p class="caption"><strong>While Plaid's window is open</strong></p>
+            <div class="link-stand-in" style="margin-top: var(--space-3)">
+              <p class="link-stand-in__title">Plaid's window</p>
+              <p class="field__hint">Plaid draws this window. Spendle cannot change it and does not see what you type in it.</p>
+            </div>
+            <p class="field__hint" style="margin-top: var(--space-3)">Spendle shows this page behind the window. It asked Plaid for a one-time token and loaded the window from cdn.plaid.com. No other page of Spendle loads it.</p>
+          </section>
+          <section class="panel">
+            <p class="caption"><strong>After you sign in</strong></p>
+            <div class="state" style="margin-top: var(--space-3)"><span class="pill pill--positive">Active</span><p class="state__text">Spendle connected First Platypus Bank. Select the accounts that you want on the next page.</p></div>
+            <div style="margin-top: var(--space-3)"><a class="button button--primary" href="edit-plaid-map.html">Select the accounts</a></div>
+            <p class="caption" style="margin-top: var(--space-6)"><strong>If you close the window</strong></p>
+            <div class="banner" style="margin-top: var(--space-3)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.2v.1" /><circle cx="12" cy="12" r="8.5" /></svg><div><p class="banner__title">Spendle connected nothing</p><p class="banner__body">You closed Plaid's window before you finished. Spendle stored nothing. Select Connect a bank to try again.</p></div></div>
+            <p class="caption" style="margin-top: var(--space-6)"><strong>While Spendle finishes the connection</strong></p>
+            <div class="stack" style="margin-top: var(--space-3)"><div class="skeleton skeleton--line" aria-hidden="true"></div><div class="skeleton skeleton--line" aria-hidden="true"></div></div>
+            <p class="field__hint" style="margin-top: var(--space-2)">Spendle is saving the connection and asking Plaid for your accounts.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

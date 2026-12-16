@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · Add Plaid · No keys</title>
+    <!--
+      The Plaid page before the household has any keys (`PLD-R01`, `PLD-R04`, `PLD-S05`). What this change draws.
+
+      The keys panel is a form of two boxes. *Connect a bank* stands there, drawn unavailable, with the
+      reason beside it: the keys are entered first. Only an Owner sees the form (`PLD-R01`).
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-02-accounts/accounts.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="../phase-23-paypal/change.css" />
+    <link rel="stylesheet" href="../phase-24-venmo/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" /></symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" /></symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" /></symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" /></symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" /></symbol>
+      <symbol id="glyph-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <p class="field__hint" style="margin: 0 0 var(--space-2)"><a href="connections.html">Connections</a> › Add connection</p>
+          <h1 class="page__title">Add Plaid</h1>
+          <p class="page__subtitle">Spendle reads your accounts through Plaid. Spendle does not move money.</p>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+        <div class="grid-split">
+          <div class="grid-split__side">
+            <section class="panel" aria-labelledby="keys-title">
+              <h2 class="panel__title" id="keys-title">The household keys</h2>
+              <p class="field__hint">One set of keys serves the whole household. Each owner connects their own banks with it.</p>
+              <div class="form" style="margin-top: var(--space-3)">
+                <div class="field"><label class="field__label" for="client-id">Client ID</label><input class="input" id="client-id" value="" /></div>
+                <div class="field"><label class="field__label" for="secret">Secret</label><input class="input" id="secret" type="password" value="" /><span class="field__hint">Use the Production secret from your Plaid dashboard.</span></div>
+                <div class="form__actions"><button class="button button--primary" type="button">Check and save the keys</button></div>
+              </div>
+            </section>
+            <section class="panel way" aria-labelledby="link-title">
+              <div class="way__head"><span class="service__mark"><svg width="22" height="22" aria-hidden="true"><use href="#glyph-link" /></svg></span><h2 class="panel__title" id="link-title" style="margin: 0">Connect a bank</h2></div>
+              <p class="way__who">Use this for any bank that Plaid supports. Spendle reads your accounts each day.</p>
+              <div class="steps">
+              <div class="step"><span class="step__number">1</span><div class="step__body"><h3 class="step__title">Enter the household keys</h3><p class="field__hint">Do this once. Plaid gives you a client ID and a secret when you sign up. Spendle checks them with Plaid and keeps them encrypted.</p></div></div>
+              <div class="step"><span class="step__number">2</span><div class="step__body"><h3 class="step__title">Connect a bank</h3><p class="field__hint">Select Connect a bank. Plaid opens its own window. You sign in to your bank in that window. Spendle never sees your bank password.</p></div></div>
+              <div class="step"><span class="step__number">3</span><div class="step__body"><h3 class="step__title">Select the accounts</h3><p class="field__hint">Spendle lists the accounts that Plaid found. You add the ones that you want. Spendle reads them each day.</p></div></div>
+              </div>
+              <div class="form"><div class="form__actions"><button class="button button--primary" type="button" aria-disabled="true">Connect a bank</button><a class="button" href="connections.html">Cancel</a></div><span class="field__hint">Enter the household keys first. Then you can connect a bank.</span></div>
+            </section>
+          </div>
+          <div class="grid-split__side">
+            <section class="panel">
+              <h2 class="panel__title">This service</h2>
+              <div class="kv">
+                <span class="kv__item"><span class="kv__label">Connections</span><span class="kv__value">3 of 10 in use</span></span>
+                <span class="kv__item"><span class="kv__label">Syncs</span><span class="kv__value">Each day at 06:00, and when you select Sync now.</span></span>
+              </div>
+              <p class="field__hint" style="margin-top: var(--space-4)">Plaid is a company that connects Spendle to your bank. Plaid has its own prices. Spendle does not pay Plaid for you.</p>
+            </section>
+            <section class="panel">
+              <h2 class="panel__title">When Plaid refuses the keys</h2>
+              <div class="banner banner--alert" style="margin-top: var(--space-3)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.2v.1" /><circle cx="12" cy="12" r="8.5" /></svg><div><p class="banner__title">Plaid did not accept this client ID and secret</p><p class="banner__body">Spendle saved nothing. Check both values in your Plaid dashboard. Then try again.</p></div></div>
+            </section>
+            <section class="panel">
+              <h2 class="panel__title">When all 10 are in use</h2>
+              <div class="banner" style="margin-top: var(--space-3)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.2v.1" /><circle cx="12" cy="12" r="8.5" /></svg><div><p class="banner__title">All 10 Plaid connections are in use</p><p class="banner__body">Disconnect a connection that you do not use. Then you can add a new one.</p></div></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

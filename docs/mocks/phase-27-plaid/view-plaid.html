@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spendle — Settings · Connections · First Platypus Bank</title>
+    <!--
+      View on a Plaid connection (`SYN-R56`, `PLD-R09`, `PLD-R12`, `PLD-R13`, `PLD-R15`, `PLD-R16`, `SYN-R62`,
+      `PLD-S11`, `PLD-S16`, `PLD-S19`, `PLD-S20`). What this change draws. It is the approved View page of
+      phase 24 (`../phase-24-venmo/view-venmo.html`) for a connection that syncs.
+
+      **Sync now** stands beside Edit, as on a SimpleFIN connection. **The accounts line** names the accounts
+      Spendle feeds, with the last digits that Plaid reports, and says that a brokerage account cannot be
+      read (`PLD-R12`). **The history** gains one column, *Before the switch*, the count of rows that the
+      switch-over date kept out (`SYN-R62`). Its sentences say when Plaid changed a row after Spendle stored
+      it (`PLD-R16`), when Plaid was not ready (`PLD-R18`), and when a row was in another currency
+      (`PLD-R15`). A pending row is not stored and not counted (`PLD-R13`), so no sentence names one.
+    -->
+    <link rel="stylesheet" href="../phase-00-foundation/tokens.css" />
+    <link rel="stylesheet" href="../phase-00-foundation/sheet.css" />
+    <link rel="stylesheet" href="../phase-16-tags/nav.css" />
+    <link rel="stylesheet" href="../phase-16-tags/tags.css" />
+    <link rel="stylesheet" href="../phase-04-categories/categories.css" />
+    <link rel="stylesheet" href="../phase-02-accounts/accounts.css" />
+    <link rel="stylesheet" href="../phase-17-filters-and-tables/change.css" />
+    <link rel="stylesheet" href="../phase-21-connections/change.css" />
+    <link rel="stylesheet" href="../phase-23-paypal/change.css" />
+    <link rel="stylesheet" href="../phase-24-venmo/change.css" />
+    <link rel="stylesheet" href="change.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="glyph-view" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="glyph-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h3.5L18 9.5 14.5 6 4 16.5z" /><path d="M13 7.5l3.5 3.5" /></symbol>
+      <symbol id="glyph-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 11A7.5 7.5 0 0 0 6 6.5L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.5l1.5-1.5" /><path d="M19.5 20v-4h-4" /></symbol>
+      <symbol id="glyph-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5L12 4.5l8.5 5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8" /><path d="M3.5 20h17" /></symbol>
+      <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6a1.5 1.5 0 0 1 1.5-1.5H16" /><path d="M16 13.5h1.5" /></symbol>
+      <symbol id="glyph-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" /><path d="M12 10v6.5" /><path d="M9.25 13.75L12 16.5l2.75-2.75" /></symbol>
+      <symbol id="glyph-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></symbol>
+    </svg>
+    <div class="app">
+      <header class="header">
+        <span class="brand">
+          <img class="brand__mark" src="../phase-00-foundation/logo.svg" alt="" />
+          <span class="brand__name">Spendle</span>
+        </span>
+        <nav class="nav" aria-label="Sections">
+          <span class="nav__item">Dashboard</span>
+          <span class="nav__item">Accounts</span>
+          <span class="nav__item">Transactions</span>
+          <span class="nav__item">Bills</span>
+          <span class="nav__item">Forecast</span>
+          <span class="nav__item">Insights</span>
+        </nav>
+        <div class="header__end">
+          <button class="button" type="button">Light theme</button>
+          <div class="usermenu">
+            <button class="usermenu__button" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="usermenu__name">Sam Rivera</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <div>
+          <p class="field__hint" style="margin: 0 0 var(--space-2)"><a href="connections.html">Connections</a> › First Platypus Bank</p>
+          <div class="view-head">
+            <span class="view-head__name">
+              <h1 class="page__title" style="margin: 0">First Platypus Bank</h1>
+              <span class="pill pill--positive">Active</span>
+              <span class="svc"><span class="svc__mark"><svg width="14" height="14" aria-hidden="true"><use href="#glyph-link" /></svg></span>Plaid<span class="way-word">by sync</span></span>
+            </span>
+            <span class="view-head__acts"><a class="button" href="edit-plaid.html">Edit</a><button class="button button--primary" type="button">Sync now</button></span>
+          </div>
+        </div>
+
+        <nav class="subnav" aria-label="Settings">
+          <span class="subnav__item">Household</span>
+          <span class="subnav__item">Export</span>
+          <span class="subnav__item subnav__item--active" aria-current="page">Connections</span>
+          <span class="subnav__item">AI summaries</span>
+          <span class="subnav__item">Categories</span>
+          <span class="subnav__item">Members</span>
+          <span class="subnav__item">Your profile</span>
+          <span class="subnav__item">Activity log</span>
+        </nav>
+
+        <section class="panel">
+          <div class="state" style="margin-top: 0">
+            <p class="state__text">This connection has no problems. Plaid sent the last update on 29 Nov 2026.</p>
+          </div>
+          <div class="kv">
+            <span class="kv__item"><span class="kv__label">Added</span><span class="kv__value">12 Nov 2026 by Sam</span></span>
+            <span class="kv__item"><span class="kv__label">Last synced</span><span class="kv__value">29 Nov 2026, 06:17</span></span>
+            <span class="kv__item"><span class="kv__label">Next sync</span><span class="kv__value">30 Nov 2026, 06:00</span></span>
+            <span class="kv__item"><span class="kv__label">Accounts synced</span><span class="kv__value">2 of 3</span></span>
+          </div>
+          <div class="kv">
+            <span class="kv__item" style="grid-column: 1 / -1">
+              <span class="kv__label">Accounts</span>
+              <span class="kv__value"><a href="account-feed.html">Joint Checking</a> (USD, ends in 4821) · <a href="#">Rewards Card</a> (USD, ends in 0093). Plaid also reports a brokerage account, which Spendle cannot read.</span>
+            </span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel__title" style="margin-bottom: var(--space-4)">Sync history</h2>
+          <p class="field__hint" style="margin: 0 0 var(--space-4)">This table shows the last 30 syncs. The newest sync is first. Before the switch is the number of rows that Spendle did not store, because the account held them before it moved to this connection.</p>
+          <div class="table-scroll">
+            <table class="money-table ledger ledger--unwrap ledger--runs">
+              <thead><tr><th scope="col">Started</th><th scope="col">Result</th><th class="amount" scope="col">New</th><th class="amount" scope="col">Skipped</th><th class="amount" scope="col">Before the switch</th><th class="amount" scope="col">Rejected</th><th class="amount" scope="col">Balances</th><th scope="col" class="col--grow">What happened</th></tr></thead>
+              <tbody>
+                <tr><td class="when">29 Nov 2026, 06:17</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">7</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">2</td><td><span class="cell__sub">Plaid changed 1 transaction after Spendle stored it. Spendle kept the transaction as it was.</span></td></tr>
+                <tr><td class="when">28 Nov 2026, 06:17</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">4</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">2</td><td><span class="cell__sub"></span></td></tr>
+                <tr><td class="when">27 Nov 2026, 06:17</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">0</td><td class="amount money">0</td><td><span class="cell__sub">Plaid is still preparing the transactions. Spendle stored nothing. The next sync tries again.</span></td></tr>
+                <tr><td class="when">12 Nov 2026, 14:03</td><td><span class="pill pill--positive">Succeeded</span></td><td class="amount money">27</td><td class="amount money">0</td><td class="amount money">31</td><td class="amount money">1</td><td class="amount money">2</td><td><span class="cell__sub">First sync. Spendle moved Joint Checking to this connection. The account held rows up to 11 Nov 2026, so Spendle did not store 31 rows dated on or before that day. Spendle rejected 1 row, because it is in CAD. This household uses USD.</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

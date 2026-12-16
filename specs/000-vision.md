@@ -175,16 +175,23 @@ subject to them, and each one is directly testable.
 
 - **SPD-R29** The only outbound requests Spendle makes on its own initiative SHALL be to the services
   of the connections the household made that are read by sync — SimpleFIN Bridge at the address its
-  credential names (`SYN-R03`), and PayPal's API at the one address the deployment's setting names
-  (`PPL-R03`) — and to any provider the household explicitly configured for optional insight narration.
-  A connection read by file SHALL make no outbound request. *(Amended on 2026-12-13 by
+  credential names (`SYN-R03`), PayPal's API at the one address the deployment's setting names
+  (`PPL-R03`), and Plaid's API at the one address the deployment's setting names (`PLD-R03`) — and to
+  any provider the household explicitly configured for optional insight narration. A connection read by
+  file SHALL make no outbound request. The member's browser SHALL load one script from outside Spendle,
+  Plaid Link from `https://cdn.plaid.com`, and only on the page that links or repairs a Plaid connection
+  (`PLD-R05`). *(Amended on 2026-12-13 by
   `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which named the second
-  service.)*
-- **SPD-R30** A connection's credential SHALL be stored encrypted at rest with a key held outside the
-  database, SHALL never be written to a log or an error message, and SHALL be revocable from the UI,
-  which also deletes the stored credential. *(Amended on 2026-12-13 by
-  `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which generalised *bank* to any
-  connection.)*
+  service, and on 2026-12-15 by
+  `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`, which named the fourth and
+  the one script.)*
+- **SPD-R30** A connection's credential, and a service's household keys (`PLD-R01`), SHALL be stored
+  encrypted at rest with a key held outside the database, SHALL never be written to a log or an error
+  message, and SHALL be revocable from the UI, which also deletes the stored credential. *(Amended on
+  2026-12-13 by `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`, which generalised
+  *bank* to any connection, and on 2026-12-15 by
+  `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`, which added the household's
+  keys.)*
 - **SPD-R31** Spendle SHALL NOT send transaction-level data to any analytics, telemetry, crash
   reporting or advertising service.
 
@@ -230,6 +237,7 @@ parent but never contradict it.
 | `013-tags.md` | `TAG` | The tag set, its names, colours and scopes, the acts on a tag, and the rules that hold a transaction's tags to its category |
 | `014-paypal.md` | `PPL` | The PayPal service: its two ways of reading, its credential and its one address, how a sync reads PayPal, how a PayPal row and its fee are stored, and the PayPal activity file |
 | `015-venmo.md` | `VNM` | The Venmo service: the account statement a member downloads, how it is read, how a Venmo row and its fee are stored, and the wallet account the connection feeds |
+| `016-plaid.md` | `PLD` | The Plaid service: the household's Plaid keys, Link and the access token, how a sync reads Plaid with its cursor, how a Plaid row and balance are stored, and what Plaid's errors do to a connection |
 
 ---
 
