@@ -19,10 +19,12 @@ change any stored data" is the rule, and an answer that could not be read report
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 
 from spendle.shared.domain.clock import Clock
+from spendle.shared.domain.errors import CredentialUnreadable, ExternalFailure
 from spendle.shared.domain.ids import new_id
 from spendle.shared.domain.viewer import Viewer
 from spendle.sync.application.ports import BankProvider, Database, PayPal, Plaid, Repositories
@@ -38,12 +40,22 @@ from spendle.sync.domain.errors import (
     PieceTooLarge,
     PlaidDataKeptChanging,
     PlaidKeysMissing,
+    PlaidRefused,
     ProviderAnswerUnreadable,
     ProviderRefused,
     ProviderUnreachable,
 )
 from spendle.sync.domain.paypal import PayPalCredential
-from spendle.sync.domain.plaid import PlaidChanges, PlaidItem, PlaidKeys, reported_set_of
+from spendle.sync.domain.plaid import (
+    PRODUCT_NOT_READY,
+    ItemRemoval,
+    PlaidAccount,
+    PlaidChanges,
+    PlaidItem,
+    PlaidKeys,
+    outcome_for_plaid_code,
+    reported_set_of,
+)
 from spendle.sync.domain.reported import ReportedSet
 from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import (
@@ -232,36 +244,74 @@ async def the_plaid_read(
     )
 
 
+#: `PLD-R18`: what the run's record says when `/transactions/sync` answered `PRODUCT_NOT_READY`. It
+#: is a success that stored nothing, so the sentence is the record's one place for words
+#: (`SYN-R49`), and it is the sentence of the approved drawing.
+THE_TRANSACTIONS_ARE_NOT_READY = (
+    "Plaid is still preparing the transactions of this bank. Spendle stored nothing."
+    " The next sync tries again."
+)
+
+
 async def attempt_at_plaid(
     plaid: Plaid, read: PlaidRead, access_token: str, *, now: datetime
 ) -> Attempt:
-    """`PLD-R09` to `PLD-R12`: one read of Plaid, read as what it came to.
+    """`PLD-R09` to `PLD-R12`, `PLD-R18`: one read of Plaid, read as what it came to.
 
     `/accounts/get` is called once (`PLD-R11`), and the pages after it when the call is a sync.
-    Plaid's refusals are read as a refusal of the attempt for now, which moves no state but
-    `NEEDS_ATTENTION`; the table of `PLD-R18` is slice 27.6's. A `5xx` and a transport failure are
-    the bank not answering, which the run retries (`SYN-R42`).
+    A refusal is read by its `error_code` alone (`outcome_for_plaid_code`), so the table of
+    `PLD-R18` is one function rather than a branch here. A `5xx` and a transport failure are the
+    bank not answering, which the run retries (`SYN-R42`).
+
+    **`PRODUCT_NOT_READY` is no failure.** The first pull of a new Item is not finished, so the
+    run succeeds with the accounts listed and nothing else: no row, no balance and no cursor,
+    which is what makes the next run start from the same place. The accounts are reported without
+    their balances so that they are not read as dropped by the bank (`SYN-R45`).
     """
     try:
         accounts = await plaid.accounts(read.keys, access_token)
-        changes = (
-            await plaid.changes(read.keys, access_token, cursor=read.item.cursor)
-            if read.pages
-            else None
-        )
-        return Attempt(
-            outcome=AttemptOutcome.SUCCEEDED,
-            reported=reported_set_of(accounts, changes, item_id=read.item.item_id, at=now),
-            changes=changes,
-        )
+        if not read.pages:
+            return _succeeded_with(accounts, None, read, now=now)
+        try:
+            changes = await plaid.changes(read.keys, access_token, cursor=read.item.cursor)
+        except PlaidRefused as not_ready:
+            if not_ready.error_code != PRODUCT_NOT_READY:
+                raise
+            return _succeeded_with(
+                tuple(replace(one, current=None) for one in accounts),
+                None,
+                read,
+                now=now,
+                note=THE_TRANSACTIONS_ARE_NOT_READY,
+            )
+        return _succeeded_with(accounts, changes, read, now=now)
     except PlaidDataKeptChanging as moved:
         return Attempt(AttemptOutcome.REFUSED, problem=str(moved))
+    except PlaidRefused as refused:
+        return Attempt(outcome_for_plaid_code(refused.error_code), problem=str(refused))
     except ProviderRefused as refused:
         return Attempt(AttemptOutcome.REFUSED, problem=str(refused))
     except ProviderUnreachable as unreachable:
         return Attempt(AttemptOutcome.UNAVAILABLE, problem=str(unreachable))
     except ProviderAnswerUnreadable as unreadable:
         return Attempt(AttemptOutcome.UNREADABLE, problem=str(unreadable))
+
+
+def _succeeded_with(
+    accounts: Sequence[PlaidAccount],
+    changes: PlaidChanges | None,
+    read: PlaidRead,
+    *,
+    now: datetime,
+    note: str | None = None,
+) -> Attempt:
+    """One successful Plaid read as an attempt, with a sentence for the run when it has one."""
+    return Attempt(
+        outcome=AttemptOutcome.SUCCEEDED,
+        reported=reported_set_of(accounts, changes, item_id=read.item.item_id, at=now),
+        changes=changes,
+        problem=note,
+    )
 
 
 async def attempt_with(
@@ -409,9 +459,71 @@ class ValidateConnection:
             await repositories.connections.save_attempt(
                 connection.id, at=at, outcome=attempt.outcome, state=state
             )
+            # `PLD-R18`: the keys are the household's, so refusing them stops every Plaid
+            # connection.
+            if attempt.outcome is AttemptOutcome.PLAID_KEYS_REFUSED:
+                await repositories.connections.refuse_plaid_keys(connection.household_id, at=at)
         return replace(
             connection, state=state, last_attempt_at=at, last_attempt_outcome=attempt.outcome
         )
+
+
+@dataclass(frozen=True)
+class Disconnected:
+    """`SYN-R12`, `PLD-R20`: the connection as it now stands, and what became of its Item.
+
+    `item_removal` is nothing for every service but Plaid. For Plaid it is the one fact a failed
+    `/item/remove` leaves beside a disconnect that went through, and the page says it.
+    """
+
+    connection: Connection
+    item_removal: ItemRemoval | None = None
+
+
+@dataclass(frozen=True)
+class ItemToRemove:
+    """`PLD-R20`: what a call to `/item/remove` needs, read inside the transaction that found the
+    connection so that the call itself is made with no transaction open (`SYN-R42`).
+
+    `keys` and `token` are nothing when the household holds no keys, or the token cannot be read:
+    each is a removal that cannot be made, and the answer to it is `NOT_REMOVED`, as a refusal is.
+    """
+
+    keys: PlaidKeys | None
+    token: str | None
+
+
+async def the_item_to_remove(
+    repositories: Repositories, connection: Connection
+) -> ItemToRemove | None:
+    """`PLD-R20`: the keys and the token of a Plaid connection, and nothing for another service."""
+    if connection.service is not Service.PLAID:
+        return None
+    held = await repositories.plaid_keys.find(connection.household_id)
+    try:
+        token: str | None = await repositories.connections.access_url(connection.id)
+    except CredentialUnreadable:
+        token = None
+    return ItemToRemove(keys=None if held is None else held.keys, token=token)
+
+
+async def remove_the_item(plaid: Plaid, item: ItemToRemove | None) -> ItemRemoval | None:
+    """`PLD-R20`: one call to `/item/remove`, and what it came to.
+
+    The call is made before the token is deleted, because the token is what names the Item. Every
+    way it can fail is one fact, `NOT_REMOVED`, and none of them is raised: a disconnect is what
+    the Owner asked for, and an Item that Plaid still lists is the lesser harm. Nothing is called
+    for a service that is not Plaid.
+    """
+    if item is None:
+        return None
+    if item.keys is None or item.token is None:
+        return ItemRemoval.NOT_REMOVED
+    try:
+        await plaid.remove_item(item.keys, item.token)
+    except ExternalFailure:
+        return ItemRemoval.NOT_REMOVED
+    return ItemRemoval.REMOVED
 
 
 class AbandonConnection:
@@ -423,20 +535,33 @@ class AbandonConnection:
     holds. A connection that *has* been mapped cannot be abandoned at all, and that refusal is the
     schema's rather than this act's: `accounts` points at `connections` with `ON DELETE RESTRICT`,
     so the delete fails before a mapping could quietly be taken away (`SYN-R15`).
+
+    **A Plaid connection's Item is removed first** (`PLD-R20`), through `remove_the_item`, unless
+    the connection has a mapped account: that one is refused by the schema, and ending its Item
+    before the refusal would leave a connection Spendle still holds with nothing behind it.
     """
 
-    def __init__(self, *, database: Database, clock: Clock) -> None:
+    def __init__(self, *, database: Database, plaid: Plaid, clock: Clock) -> None:
         self._database = database
+        self._plaid = plaid
         self._clock = clock
 
-    async def __call__(self, *, viewer: Viewer, connection_id: str) -> None:
-        """The connection is deleted, and one record of the act is written beside it."""
+    async def __call__(self, *, viewer: Viewer, connection_id: str) -> ItemRemoval | None:
+        """The connection is deleted and one record of the act is written beside it."""
         require_an_owner(viewer)
         now = self._clock.now()
         async with self._database.repositories() as repositories:
             connection = await readable_connection(
                 repositories, viewer=viewer, connection_id=connection_id
             )
+            reported = await repositories.reported.all_for(connection.id)
+            item = (
+                None
+                if any(one.is_synced for one in reported)
+                else await the_item_to_remove(repositories, connection)
+            )
+        removal = await remove_the_item(self._plaid, item)
+        async with self._database.repositories() as repositories:
             await repositories.reported.remove_all_for(connection.id)
             await repositories.connections.remove(connection.id)
             await repositories.audit.record(
@@ -447,21 +572,26 @@ class AbandonConnection:
                 at=now,
                 details=connection_details(connection),
             )
+        return removal
 
 
 class DisconnectConnection:
-    """`SYN-S13`, `SYN-R12`, `SYN-R13`: the credential goes, the history stays. One transaction
-    holds both writes — the state and the deleted credential, which the row's own check makes one
-    statement (`SYN-R12`), and the audit record. The linked accounts are not touched at all: they
-    keep every transaction, and they are marked as no longer syncing by the connection they point at
-    being `DISCONNECTED` (`SYN-R13`).
+    """`SYN-S13`, `SYN-R12`, `SYN-R13`, `PLD-R20`: the credential goes, the history stays. One
+    transaction holds both writes — the state and the deleted credential, which the row's own
+    check makes one statement (`SYN-R12`), and the audit record. The linked accounts are not
+    touched at all: they keep every transaction, and they are marked as no longer syncing by the
+    connection they point at being `DISCONNECTED` (`SYN-R13`).
+
+    A Plaid connection's Item is removed first (`remove_the_item`), and a failed removal does not
+    stop the disconnect.
     """
 
-    def __init__(self, *, database: Database, clock: Clock) -> None:
+    def __init__(self, *, database: Database, plaid: Plaid, clock: Clock) -> None:
         self._database = database
+        self._plaid = plaid
         self._clock = clock
 
-    async def __call__(self, *, viewer: Viewer, connection_id: str) -> Connection:
+    async def __call__(self, *, viewer: Viewer, connection_id: str) -> Disconnected:
         """The connection as it now stands, or the refusal that it is already gone."""
         require_an_owner(viewer)
         now = self._clock.now()
@@ -471,6 +601,9 @@ class DisconnectConnection:
             )
             if not connection.is_live:
                 raise ConnectionIsGone()
+            item = await the_item_to_remove(repositories, connection)
+        removal = await remove_the_item(self._plaid, item)
+        async with self._database.repositories() as repositories:
             await repositories.connections.disconnect(connection.id)
             await repositories.audit.record(
                 id=new_id(self._clock),
@@ -480,7 +613,10 @@ class DisconnectConnection:
                 at=now,
                 details=connection_details(connection),
             )
-        return replace(connection, state=ConnectionState.DISCONNECTED)
+        return Disconnected(
+            connection=replace(connection, state=ConnectionState.DISCONNECTED),
+            item_removal=removal,
+        )
 
 
 class RenameConnection:

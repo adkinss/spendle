@@ -3476,7 +3476,8 @@ them. 27.9 runs `scripts/check.sh` with no flag.
   `PLD-S06` to `S10`). Done on 2026-12-16, server half.** See the 27.4 note.
 - [x] **27.5 The sync: the cursor, the pages, what is stored, the balances (`PLD-R09` to `R17`; `PLD-S11`
   to `S21`). Done on 2026-12-16.** See the 27.5 note.
-- [ ] **27.6 The failures, the state sentences and Disconnect (`PLD-R18` to `R20`; `PLD-S22` to `S24`).**
+- [x] **27.6 The failures, the state sentences and Disconnect (`PLD-R18` to `R20`; `PLD-S22` to `S24`). Done on
+  2026-12-16, server half.** See the 27.6 note.
 - [ ] **27.7 One feed for one account: the index, the existing account, Move feed, the switch-over, the
   twin (`SYN-R19`, `SYN-R59` to `R62`; `SYN-S59` to `S64`).**
 - [ ] **27.8 The pages: the Plaid page, Link, View and Edit, Move feed, the account's switch-over line.**
@@ -24044,3 +24045,69 @@ proves that every row the older schema held came back whole.
 - **The first sync has no window.** `/transactions/sync` has none, so `window_for` is computed and unused for Plaid;
   the 90 days were asked at the link token (`PLD-R06`).
 - **Not run:** the frontend tests and `scripts/check.sh`, which is the gate of the last slice of the phase.
+
+### Slice 27.6 note: the failures, the state sentences and Disconnect (2026-12-16)
+
+**RED first.** `red-27-6` (the unit file with the integration file) was `finished name=red-27-6 exit=2`: the unit
+file could not be imported (`cannot import name 'PRODUCT_NOT_READY' from 'spendle.sync.domain.plaid'`), which is the
+right reason, a missing module member. `red-27-6b` ran the integration file alone: `finished name=red-27-6b exit=1`,
+`20 failed, 2 passed`. The failures were the sentences (`NEEDS_ATTENTION` where `NEEDS_REATTACH` was asked, the
+silence sentence where the keys' or the history's was asked), `[] == [1.0, 2.0, 4.0]` for the retries of
+`RATE_LIMIT_EXCEEDED` and `INSTITUTION_NOT_RESPONDING`, and `KeyError: 'item_removal'` for Disconnect. The two that
+passed (read from the failed list, `/tmp/Spendle/failed-27-6.txt`) were `an_answer_that_cannot_be_read_changes_nothing`
+and `a_disconnected_connection_is_left_disconnected_by_refused_keys`. Both pass before the code because 27.5 already
+gave the first (any refusal is `NEEDS_ATTENTION`, nothing stored) and the second holds while only one connection is
+moved; they are regression guards for behaviour that exists, and the second only proves its point once the fan-out
+exists. The `INSTITUTION_DOWN` test failed, as it should: 27.5 never retried a Plaid code.
+
+**What was built.**
+- **`PLD-R18`'s table is one function**, `outcome_for_plaid_code` in `sync/domain/plaid.py`, and the application
+  reads a refusal through it. The four codes of a login that needs the member are `CREDENTIAL_REFUSED`, which is
+  `NEEDS_REATTACH` and which only *Reconnect with Plaid* ends (`SYN-R33`). The three of a source not answering are
+  `UNAVAILABLE`, which `SYN-R42` retries (1, 2 and 4 seconds). Every code the table does not name, a blank one
+  included, is `REFUSED`, once. No code leaves `PAYMENT_DUE`, and a test feeds it a `402` with `PAYMENT_REQUIRED` to
+  prove it.
+- **Two new attempt outcomes, `PLAID_KEYS_REFUSED` and `PLAID_HISTORY_TOO_LARGE`, and migration `0035`.** A state's
+  sentence is chosen by the outcome that left it (`the_meaning_of`), and `REFUSED` cannot tell the keys' sentence
+  from the silence one, as `0030` found for PayPal. `0035` drops and recreates the outcome check as
+  `an_attempt_outcome_is_one_of_ten`. **This is a schema change the spec does not name**, so I record it: the
+  alternative was a column of its own for the reason, which is a larger change for the same words.
+- **`INVALID_API_KEYS` moves every live Plaid connection of the household in one statement** (`refuse_plaid_keys`),
+  in the run's own transaction, and a `DISCONNECTED` connection is left alone. `INVALID_CLIENT_ID` and
+  `UNAUTHORIZED_ENVIRONMENT` are read the same way: they were already the keys check's refusals (`PLD-R01`), and the
+  set moved from the application module to `domain/plaid.py` so the check and the sync read one set. **The three
+  names are from `docs/research/plaid.md`, not from a real Plaid; the 27.9 check confirms them.** New keys that
+  `PLD-R01` accepts do not touch a connection: the next run of each is the proof, and a test runs both.
+- **`PRODUCT_NOT_READY` is a success with the accounts listed and nothing else.** The run says so in its own
+  sentence (the words of the approved drawing), no row and no balance is stored, the cursor stays `NULL`, and the
+  accounts are reported without balances so that `SYN-R45` does not read them as dropped. The next run reads from the
+  first page.
+- **The sentences of `PLD-R19`** are `PLAID_MEANING` and two named strings in `states.py`, looked up by
+  `the_meaning_of`. The other states keep `SYN-R30`'s words with *Plaid* for *the bank*. `PAYMENT_DUE` has none, as
+  PayPal's has none. A test proves a SimpleFIN connection is never given them.
+- **Disconnect and Abandon call `/item/remove` first** (`PLD-R20`), through `remove_item` on the `Plaid` port, with no
+  transaction open while Plaid is called (`SYN-R42`): the connection and the token are read in one transaction, Plaid
+  is called, and the writes are a second one. Every way the call can fail is the fact `NOT_REMOVED`, and none stops
+  the disconnect. The answer of `DELETE /api/connections/{id}` gains `item_removal` (`REMOVED`, `NOT_REMOVED`, or
+  `null` for any other service). The answer of `POST .../abandon` stays `204` for every other service, and for a
+  Plaid connection it is `200` with `item_removal`.
+
+**What I chose that the spec does not say.**
+- **A mapped Plaid connection is not removed from Plaid on Abandon.** The schema already refuses to delete a
+  connection that has a mapped account (`ON DELETE RESTRICT`), so the act is refused after the call would have been
+  made. Reading the mapping first means the Item is not ended for an act that fails. A connection that has been
+  *checked* but not mapped is removed at Plaid, which is `PLD-R20`'s "never checked" read as "holds no account".
+- **The failed-remove sentence is the page's** (27.8). This slice returns the fact; `PLD-S24`'s "the page says that
+  the Item can still show in Plaid's Dashboard" is proved at the answer here and at the screen in 27.8.
+
+**Green runs.**
+- `slice-27-6e` (`scripts/check-slice.sh` over both new files): `finished name=slice-27-6e exit=0`, `41 passed`, ruff
+  and `mypy --strict` clean. Earlier runs `slice-27-6a` to `d` stopped at lint, format and one test-side import.
+- `full-27-6` (`pytest -n auto -m "not docker_stack"`, without the serial timing test): `finished name=full-27-6
+  exit=0`, `2142 passed`.
+
+**Existing tests edited:** none. `test_schema.py`'s outcome check is read from the table object, so it followed the
+rename on its own; I did not find a test that named `one_of_eight`.
+
+**Not run:** the frontend tests, the serial timing test, the Docker tests and `scripts/check.sh`. The frontend does
+not yet know the two new outcomes (`OUTCOME_WORDS` falls back to the raw word), which 27.8 draws.

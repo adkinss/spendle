@@ -37,7 +37,9 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict
 
 from spendle.sync.api.facts import (
+    AbandonedFacts,
     ConnectionsFacts,
+    DisconnectedFacts,
     MadeClaimFacts,
     MadeConnectionFacts,
     MadeRunFacts,
@@ -287,15 +289,23 @@ def connections_router(
     async def abandon_a_connection(request: Request, connection_id: str) -> Response:
         """`SYN-S08`, `SYN-R08`: a staged connection and its credential are gone."""
         viewer = await viewer_for(request, writes=True)
-        await abandon_connection(viewer=viewer, connection_id=connection_id)
-        return Response(status_code=NO_CONTENT)
+        removal = await abandon_connection(viewer=viewer, connection_id=connection_id)
+        if removal is None:
+            return Response(status_code=NO_CONTENT)
+        # `PLD-R20`: a Plaid connection's answer says what became of its Item.
+        return JSONResponse(AbandonedFacts(item_removal=removal.value).model_dump())
 
     @router.delete(f"{CONNECTIONS_PATH}/{{connection_id}}", response_model=None)
     async def disconnect_a_connection(request: Request, connection_id: str) -> Response:
         """`SYN-S13`, `SYN-R12`, `SYN-R13`: the credential goes and the history stays."""
         viewer = await viewer_for(request, writes=True)
         held = await disconnect_connection(viewer=viewer, connection_id=connection_id)
-        return JSONResponse(MadeConnectionFacts(connection=connection_facts(held)).model_dump())
+        return JSONResponse(
+            DisconnectedFacts(
+                connection=connection_facts(held.connection),
+                item_removal=None if held.item_removal is None else held.item_removal.value,
+            ).model_dump()
+        )
 
     @router.patch(f"{CONNECTIONS_PATH}/{{connection_id}}", response_model=None)
     async def rename_a_connection(

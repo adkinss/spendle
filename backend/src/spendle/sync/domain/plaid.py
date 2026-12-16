@@ -14,11 +14,13 @@ import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time
+from enum import StrEnum
 from urllib.parse import urlsplit
 
 from spendle.shared.domain.errors import CredentialUnreadable, InvalidSetting
 from spendle.sync.domain.errors import PlaidEnvNotAllowed
 from spendle.sync.domain.reported import ReportedAccount, ReportedSet, ReportedTransaction
+from spendle.sync.domain.states import AttemptOutcome
 
 #: `PLD-R03`: Plaid's production host, which is what the setting means when it is not set at all.
 PRODUCTION_BASE = "https://production.plaid.com"
@@ -168,6 +170,61 @@ INVESTMENT_KIND = "investment"
 THE_INVESTMENT_SENTENCE = (
     "Spendle reads bank and card accounts. It does not read investment accounts."
 )
+
+
+class ItemRemoval(StrEnum):
+    """`PLD-R20`: what Disconnect's call to `/item/remove` came to, which the page is told.
+
+    A failed removal never stops the disconnect, so it is a fact beside the disconnected
+    connection and no refusal: `NOT_REMOVED` is what makes the page say that the Item can still
+    show in Plaid's Dashboard.
+    """
+
+    REMOVED = "REMOVED"
+    NOT_REMOVED = "NOT_REMOVED"
+
+
+#: `PLD-R01`, `PLD-R18`: the `error_code`s that mean the two keys are wrong. Plaid answers
+#: `INVALID_API_KEYS` for a wrong secret and `INVALID_CLIENT_ID` for a wrong client ID, and
+#: `UNAUTHORIZED_ENVIRONMENT` for keys that are not for the host asked. The household's mistake is
+#: the same in all three, so the check of `PLD-R01` and a sync's read both use this one set.
+KEYS_REFUSED_CODES = frozenset(
+    {"INVALID_API_KEYS", "INVALID_CLIENT_ID", "UNAUTHORIZED_ENVIRONMENT"}
+)
+#: `PLD-R18`: the four codes only the member's own sign-in at the bank can mend.
+LOGIN_NEEDED_CODES = frozenset(
+    {"ITEM_LOGIN_REQUIRED", "ACCESS_NOT_GRANTED", "ITEM_NOT_FOUND", "INVALID_ACCESS_TOKEN"}
+)
+#: `PLD-R18`, `SYN-R42`: the three codes that are Plaid or a bank not answering, retried as a `5xx`.
+NOT_ANSWERING_CODES = frozenset(
+    {"RATE_LIMIT_EXCEEDED", "INSTITUTION_DOWN", "INSTITUTION_NOT_RESPONDING"}
+)
+#: `PLD-R18`: a bank with more history than `/transactions/sync` will send.
+HISTORY_TOO_LARGE_CODE = "TRANSACTIONS_SYNC_ITEM_LIMIT_EXCEEDED"
+#: `PLD-R18`: the first pull of a new Item is not finished, which is no failure at all.
+PRODUCT_NOT_READY = "PRODUCT_NOT_READY"
+
+
+def outcome_for_plaid_code(error_code: str) -> AttemptOutcome:
+    """`PLD-R18`: a Plaid answer's `error_code`, read as what it means. The code alone decides.
+
+    The four of the member's own sign-in are the one outcome SimpleFIN's refused credential is, so
+    the state is `NEEDS_REATTACH` and only *Reconnect with Plaid* ends it (`SYN-R33`). The keys
+    and the too-large history have outcomes of their own, because each has its own sentence
+    (`PLD-R19`). The three of a source not answering are `UNAVAILABLE`, which `SYN-R42` retries.
+    Every other code, a blank one included, is one failed attempt that is not retried: an answer
+    Spendle cannot use would be refused again. No code leaves `PAYMENT_DUE`, which is SimpleFIN's
+    alone, and `PRODUCT_NOT_READY` is read before this is asked, because it is no failure.
+    """
+    if error_code in LOGIN_NEEDED_CODES:
+        return AttemptOutcome.CREDENTIAL_REFUSED
+    if error_code in KEYS_REFUSED_CODES:
+        return AttemptOutcome.PLAID_KEYS_REFUSED
+    if error_code == HISTORY_TOO_LARGE_CODE:
+        return AttemptOutcome.PLAID_HISTORY_TOO_LARGE
+    if error_code in NOT_ANSWERING_CODES:
+        return AttemptOutcome.UNAVAILABLE
+    return AttemptOutcome.REFUSED
 
 
 def money_out_is_negative(amount: str) -> str:

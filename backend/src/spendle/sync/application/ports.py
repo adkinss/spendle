@@ -141,6 +141,14 @@ class Plaid(Protocol):
         """`PLD-R11`: the Item's accounts, in one call to `/accounts/get`."""
         ...
 
+    async def remove_item(self, keys: PlaidKeys, access_token: str) -> None:
+        """`PLD-R20`: end the Item at Plaid with one call to `/item/remove`.
+
+        Raises `PlaidRefused` when Plaid will not do it, `ProviderUnreachable` when it does not
+        answer, and `ProviderAnswerUnreadable` when what it answered cannot be read.
+        """
+        ...
+
     async def changes(
         self, keys: PlaidKeys, access_token: str, *, cursor: str | None
     ) -> PlaidChanges:
@@ -262,6 +270,12 @@ class Connections(Protocol):
     async def disconnect(self, connection_id: str) -> None:
         """`SYN-R12`, `SYN-R13`: mark the connection removed and delete its credential, in one
         statement.
+        """
+        ...
+
+    async def refuse_plaid_keys(self, household_id: str, *, at: datetime) -> None:
+        """`PLD-R18`: every live Plaid connection of the household is `NEEDS_ATTENTION`, because the
+        keys are the household's. A removed connection holds no credential and is left as it is.
         """
         ...
 

@@ -79,6 +79,14 @@ class AttemptOutcome(StrEnum):
     #: `PPL-R19` gives this one refusal a sentence of its own, and because a `403` Spendle cannot
     #: name is a different thing from a permission the Owner can turn on.
     NOT_AUTHORIZED = "NOT_AUTHORIZED"
+    #: `PLD-R18`, `PLD-R19`: Plaid refused the household's keys. It is its own outcome, and not
+    #: `REFUSED`, because the sentence of the state names the Plaid page, and because the keys are
+    #: the household's: one refusal stops every Plaid connection it holds.
+    PLAID_KEYS_REFUSED = "PLAID_KEYS_REFUSED"
+    #: `PLD-R18`, `PLD-R19`: `TRANSACTIONS_SYNC_ITEM_LIMIT_EXCEEDED`, a bank with more history
+    #: than Plaid will send. Nothing the Owner does changes it, so the sentence says Spendle cannot
+    #: read it.
+    PLAID_HISTORY_TOO_LARGE = "PLAID_HISTORY_TOO_LARGE"
 
 
 #: `SYN-R32`, `SYN-R33`, `SYN-R30`, `SYN-R41`, `SYN-R42`, `SYN-R43`, `PPL-R18`: the state each
@@ -93,6 +101,9 @@ _STATE_BY_OUTCOME: dict[AttemptOutcome, ConnectionState] = {
     AttemptOutcome.REPORTED_AN_ERROR: ConnectionState.NEEDS_ATTENTION,
     # `PPL-R18`: a refused permission is a failed attempt, and not a credential to replace.
     AttemptOutcome.NOT_AUTHORIZED: ConnectionState.NEEDS_ATTENTION,
+    # `PLD-R18`: both are failures the Owner can read about, and neither is retried.
+    AttemptOutcome.PLAID_KEYS_REFUSED: ConnectionState.NEEDS_ATTENTION,
+    AttemptOutcome.PLAID_HISTORY_TOO_LARGE: ConnectionState.NEEDS_ATTENTION,
 }
 
 #: `SYN-R42`, `SYN-R32`, `SYN-R33`, `SYN-R41`, `PPL-R18`: the one outcome a run tries again, and
@@ -213,6 +224,32 @@ VENMO_MEANING: dict[ConnectionState, str] = {
 }
 
 
+#: `PLD-R19`: the two sentences Plaid's own rule writes out for `NEEDS_ATTENTION`, and the one for
+#: `NEEDS_REATTACH`. The sentences name Plaid and what the Owner can do; they are written once and
+#: named, as PayPal's two are, because a state's sentence and a screen's both read them.
+PLAID_SIGN_IN_AGAIN = "Your bank needs you to sign in again. Press Reconnect with Plaid on Edit."
+PLAID_REFUSES_THE_KEYS = (
+    "Plaid refuses the client ID and secret that Spendle holds."
+    " Enter the keys again on the Plaid page."
+)
+PLAID_HISTORY_TOO_LARGE_SENTENCE = (
+    "This bank has too much history for Plaid to send. Spendle cannot read this connection."
+)
+
+#: `SYN-R30` restated, `PLD-R19`: a Plaid connection's state sentences. The three states a Plaid
+#: answer leaves with words of their own are `NEEDS_REATTACH` and the two `NEEDS_ATTENTION`
+#: outcomes of `the_meaning_of`; the others keep `SYN-R30`'s with *Plaid* where they say *the bank*.
+#: `PAYMENT_DUE` is absent as PayPal's is: no Plaid answer leaves it (`PLD-R18`).
+PLAID_MEANING: dict[ConnectionState, str] = {
+    ConnectionState.ACTIVE: MEANING[ConnectionState.ACTIVE].replace("the bank", "Plaid"),
+    ConnectionState.NEEDS_ATTENTION: MEANING[ConnectionState.NEEDS_ATTENTION].replace(
+        "The bank", "Plaid"
+    ),
+    ConnectionState.NEEDS_REATTACH: PLAID_SIGN_IN_AGAIN,
+    ConnectionState.DISCONNECTED: MEANING[ConnectionState.DISCONNECTED],
+}
+
+
 def the_meaning_of(
     *,
     service: Service,
@@ -237,6 +274,13 @@ def the_meaning_of(
     """
     if service is Service.VENMO:
         return VENMO_MEANING.get(state, MEANING[state])
+    if service is Service.PLAID:
+        if state is ConnectionState.NEEDS_ATTENTION:
+            if outcome is AttemptOutcome.PLAID_KEYS_REFUSED:
+                return PLAID_REFUSES_THE_KEYS
+            if outcome is AttemptOutcome.PLAID_HISTORY_TOO_LARGE:
+                return PLAID_HISTORY_TOO_LARGE_SENTENCE
+        return PLAID_MEANING.get(state, MEANING[state])
     if service is not Service.PAYPAL:
         return MEANING[state]
     if state is ConnectionState.NEEDS_ATTENTION and outcome is AttemptOutcome.NOT_AUTHORIZED:

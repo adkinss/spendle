@@ -48,6 +48,7 @@ ACCOUNTS_PATH = "/accounts/get"
 #: `PLD-R09`, `PLD-R10`: the call a page is read with, the page size asked, and the error code that
 #: says the bank's data moved while the pages were being read.
 SYNC_PATH = "/transactions/sync"
+REMOVE_PATH = "/item/remove"
 PAGE_SIZE = 500
 MUTATION_CODE = "TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION"
 #: `PLD-R05`, `PLD-R06`: the call a link token is made with, and what the token asks Link for.
@@ -138,6 +139,15 @@ class PlaidProvider:
         if not isinstance(held, list):
             raise ProviderAnswerUnreadable("the answer holds no accounts")
         return tuple(_account(one) for one in held)
+
+    async def remove_item(self, keys: PlaidKeys, access_token: str) -> None:
+        """`PLD-R20`: one call that ends the Item at Plaid, so it stops counting against the plan.
+
+        Whatever Plaid answers is the caller's to read: a refusal, a Plaid that does not answer and
+        an answer that cannot be read each cross as their own failure, and the caller decides that
+        none of them stops a disconnect.
+        """
+        await self._post(REMOVE_PATH, keys, {"access_token": access_token})
 
     async def changes(
         self, keys: PlaidKeys, access_token: str, *, cursor: str | None

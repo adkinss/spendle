@@ -45,7 +45,13 @@ from spendle.sync.domain.errors import (
     PlaidRefused,
 )
 from spendle.sync.domain.mapping import SourceAccount, new_reported_account
-from spendle.sync.domain.plaid import DEFAULT_PLAID_NAME, NO_CURRENCY, PlaidAccount, PlaidKeys
+from spendle.sync.domain.plaid import (
+    DEFAULT_PLAID_NAME,
+    KEYS_REFUSED_CODES,
+    NO_CURRENCY,
+    PlaidAccount,
+    PlaidKeys,
+)
 from spendle.sync.domain.services import Service
 from spendle.sync.domain.states import ConnectionState
 from spendle.sync.domain.ways import Way
@@ -90,14 +96,6 @@ async def check_the_keys(plaid: Plaid, keys: PlaidKeys) -> None:
         if refused.error_code in KEYS_REFUSED_CODES:
             raise PlaidKeysRefused() from refused
         raise
-
-
-#: `PLD-R01`, `PLD-R18`: the `error_code`s that mean the two values are wrong. Plaid answers
-#: `INVALID_API_KEYS` for a wrong secret and `INVALID_CLIENT_ID` for a wrong client ID, and the
-#: household's mistake is the same in both: copy the values again.
-KEYS_REFUSED_CODES = frozenset(
-    {"INVALID_API_KEYS", "INVALID_CLIENT_ID", "UNAUTHORIZED_ENVIRONMENT"}
-)
 
 
 class EnterPlaidKeys:

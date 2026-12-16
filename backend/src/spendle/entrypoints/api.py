@@ -916,8 +916,12 @@ def build(
                     plaid=plaid,
                     clock=clock,
                 ),
-                abandon_connection=AbandonConnection(database=sync_database, clock=clock),
-                disconnect_connection=DisconnectConnection(database=sync_database, clock=clock),
+                abandon_connection=AbandonConnection(
+                    database=sync_database, plaid=plaid, clock=clock
+                ),
+                disconnect_connection=DisconnectConnection(
+                    database=sync_database, plaid=plaid, clock=clock
+                ),
                 rename_connection=RenameConnection(database=sync_database),
                 synchronise_connection=SynchroniseConnection(
                     database=sync_database,

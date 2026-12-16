@@ -173,6 +173,28 @@ class SqlConnections:
             .values(state=ConnectionState.DISCONNECTED.value, encrypted_access_url=None)
         )
 
+    async def refuse_plaid_keys(self, household_id: str, *, at: datetime) -> None:
+        """`PLD-R18`: one statement over the household's live Plaid connections.
+
+        The state, the time and the outcome are written together, as `save_attempt` writes them
+        for one connection, so the sentence each connection is shown with is the keys' own
+        (`PLD-R19`). A removed connection is not among them: its credential is gone, and the row's
+        check ties that to its state.
+        """
+        await self._connection.execute(
+            sa.update(tables.connections)
+            .where(
+                tables.connections.c.household_id == household_id,
+                tables.connections.c.service == Service.PLAID.value,
+                tables.connections.c.state != ConnectionState.DISCONNECTED.value,
+            )
+            .values(
+                state=ConnectionState.NEEDS_ATTENTION.value,
+                last_attempt_at=at,
+                last_attempt_outcome=AttemptOutcome.PLAID_KEYS_REFUSED.value,
+            )
+        )
+
     async def rename(self, connection_id: str, *, name: str) -> None:
         """`SYN-R01`, `SYN-R07`: one column, and no call to the bank.
 

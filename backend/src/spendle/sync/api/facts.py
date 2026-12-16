@@ -79,6 +79,23 @@ class MadeConnectionFacts(BaseModel):
     connection: ConnectionFacts
 
 
+class DisconnectedFacts(MadeConnectionFacts):
+    """`SYN-R12`, `PLD-R20`: a disconnect's answer: the connection, and what became of its Item.
+
+    `item_removal` is nothing for every service but Plaid. For Plaid it is `REMOVED`, or
+    `NOT_REMOVED` when `/item/remove` failed and the Item can still show in Plaid's Dashboard,
+    which the page says.
+    """
+
+    item_removal: str | None = None
+
+
+class AbandonedFacts(BaseModel):
+    """`SYN-R08`, `PLD-R20`: an abandon's answer when it has one: what became of a Plaid Item."""
+
+    item_removal: str
+
+
 class ConnectionsFacts(BaseModel):
     """`SYN-R07`: the household's connections, as a list."""
 

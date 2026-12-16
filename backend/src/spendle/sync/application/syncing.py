@@ -440,6 +440,12 @@ class SynchroniseConnection:
                 outcome=attempt.outcome,
                 state=state_after(attempt.outcome),
             )
+            # `PLD-R18`: refused keys are the household's, so every Plaid connection it holds is
+            # `NEEDS_ATTENTION` with this connection, in the same transaction.
+            if attempt.outcome is AttemptOutcome.PLAID_KEYS_REFUSED:
+                await repositories.connections.refuse_plaid_keys(
+                    connection.household_id, at=ended_at
+                )
         # `INS-R09`: the engine runs after a *successful* sync, and it is asked here rather than
         # inside the block above. The run reads the rows this one just stored, through a transaction
         # of its own, and a second transaction cannot see rows the first has not committed — so a
@@ -650,7 +656,7 @@ class SynchroniseConnection:
             ),
             # `PPL-R16`: a success with something to say about what it did not store says it here,
             # which is the record's one place for words (`SYN-R49`). Nothing for most runs.
-            error_text=what.sentence,
+            error_text=what.sentence or attempt.problem,
         )
         await repositories.runs.finish(run)
         return run
