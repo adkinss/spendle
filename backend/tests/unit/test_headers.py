@@ -18,12 +18,19 @@ from starlette.types import ASGIApp
 from spendle.operations.adapters.database import DatabaseProbe
 from spendle.operations.adapters.environment import Settings, read_settings
 from spendle.operations.api.app import build_api_app, create_app
-from spendle.operations.api.headers import SECURITY_HEADERS, SecurityHeaders
-from tests.support.environment import REPO_ROOT, environment_with
+from spendle.operations.api.headers import SECURITY_HEADERS, SecurityHeaders, security_headers
+from spendle.sync.domain.plaid import PRODUCTION_BASE, SANDBOX_BASE
+from tests.support import nginx
+from tests.support.environment import environment_with
 
 ASYNC_DATABASE_URL = os.environ["TEST_DATABASE_URL"].replace(
     "postgresql://", "postgresql+asyncpg://", 1
 )
+
+#: `PLD-R05`: the three outside sources `OPS-R39` allows, and the only ones. The first two are Plaid
+#: Link's script and its frame; the third, the API host, is the environment's own.
+PLAID_SCRIPT = "https://cdn.plaid.com/link/v2/stable/link-initialize.js"
+PLAID_FRAME = "https://cdn.plaid.com/"
 
 ALLOWED_REFERRER_POLICIES = {
     "no-referrer",
@@ -66,7 +73,8 @@ async def test_OPS_R39_the_policy_allows_only_the_applications_own_script_and_st
     response = await get(create_app(settings_for_the_test_database(), probes=[probe()]), "/healthz")
     policy = directives(response.headers["content-security-policy"])
     assert policy["default-src"] == ["'self'"]
-    assert policy["script-src"] == ["'self'"]
+    # `PLD-R05`, restated `OPS-R39`: the one outside script is Plaid Link's, and no other.
+    assert policy["script-src"] == ["'self'", PLAID_SCRIPT]
     assert policy["style-src"] == ["'self'"]
     text = response.headers["content-security-policy"]
     for forbidden in ("'unsafe-inline'", "'unsafe-eval'", "'unsafe-hashes'", "*"):
@@ -126,8 +134,61 @@ async def test_OPS_R39_a_route_cannot_weaken_the_policy() -> None:
 
 
 def test_OPS_R39_the_web_server_carries_the_same_headers() -> None:
-    """The shell the browser loads comes from nginx, so its four headers must be the same ones."""
-    configured = dict(
-        re.findall(r'add_header\s+(\S+)\s+"([^"]*)"', (REPO_ROOT / "docker/nginx.conf").read_text())
-    )
-    assert configured == SECURITY_HEADERS
+    """The shell the browser loads comes from nginx, so its four headers must be the same ones.
+
+    Rendered for each of Plaid's two environments and for none, which is production: the host the
+    policy names is `PLAID_ENV`'s, so each rendering is held to the API's policy for that host.
+    """
+    for plaid_env, host in (
+        (None, PRODUCTION_BASE),
+        ("", PRODUCTION_BASE),
+        ("production", PRODUCTION_BASE),
+        ("sandbox", SANDBOX_BASE),
+    ):
+        assert nginx.rendered_headers(plaid_env) == security_headers(host), plaid_env
+    assert security_headers(PRODUCTION_BASE) == SECURITY_HEADERS
+
+
+def test_PLD_S06_the_policy_allows_plaid_link_and_the_one_host_of_the_environment() -> None:
+    """`PLD-S06`, `PLD-R05`, `OPS-R39`: three outside sources, and no other."""
+    for host in (PRODUCTION_BASE, SANDBOX_BASE):
+        text = security_headers(host)["Content-Security-Policy"]
+        policy = directives(text)
+        assert policy["default-src"] == ["'self'"]
+        assert policy["script-src"] == ["'self'", PLAID_SCRIPT]
+        assert policy["frame-src"] == [PLAID_FRAME]
+        assert policy["connect-src"] == ["'self'", host]
+        assert policy["style-src"] == ["'self'"]
+        assert policy["object-src"] == ["'none'"]
+        outside = {source for sources in policy.values() for source in sources if "://" in source}
+        assert outside == {PLAID_SCRIPT, PLAID_FRAME, host}, "a source the rule does not name"
+        for forbidden in ("'unsafe-inline'", "'unsafe-eval'", "*"):
+            assert forbidden not in text
+    other = security_headers(SANDBOX_BASE)["Content-Security-Policy"]
+    assert PRODUCTION_BASE not in other, "the sandbox policy also names production"
+
+
+def test_PLD_S06_the_web_servers_script_refuses_an_environment_plaid_does_not_have() -> None:
+    """`PLD-R03`: a value that is neither environment stops the web container, naming it."""
+    refused = nginx.host_for("development")
+    assert refused.returncode != 0
+    assert "PLAID_ENV" in refused.stderr
+    assert nginx.host_for(None).stdout == PRODUCTION_BASE
+    assert nginx.host_for("sandbox").stdout == SANDBOX_BASE
+
+
+def test_PLD_S06_the_template_has_one_variable_and_it_is_the_hosts() -> None:
+    """`PLD-R05`: nginx's own `$uri` and `$host` are left alone, and only the host is filled in."""
+    found = re.findall(r"\$\{(\w+)\}", nginx.TEMPLATE.read_text())
+    assert found == ["PLAID_API_HOST"]
+
+
+def test_PLD_S06_the_web_servers_script_is_one_the_image_will_run() -> None:
+    """`PLD-R05`: nginx's entrypoint ignores a script that is not executable, so the policy would
+    keep a variable nobody filled in. The Dockerfile copies it with the mode and the file holds it.
+    """
+    assert os.access(nginx.HOST_SCRIPT, os.X_OK), "05-plaid-host.envsh is not executable"
+    dockerfile = (nginx.HOST_SCRIPT.parent / "frontend.Dockerfile").read_text()
+    assert "/docker-entrypoint.d/05-plaid-host.envsh" in dockerfile
+    assert "/etc/nginx/templates/default.conf.template" in dockerfile
+    assert "NGINX_ENVSUBST_FILTER=^PLAID_API_HOST$" in dockerfile

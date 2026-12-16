@@ -205,6 +205,23 @@ class SqlConnections:
             )
         )
 
+    async def reactivate(self, connection_id: str, *, at: datetime) -> None:
+        """`PLD-R08`, `SYN-R33`: back to `ACTIVE`, and the credential left exactly as it was.
+
+        Update mode keeps the access token (`PLD-R08`), so this writes neither a ciphertext nor
+        the time of a successful *sync*: the proof that Link worked is one read that Plaid
+        answered, which is an attempt that succeeded and is not a sync that stored rows.
+        """
+        await self._connection.execute(
+            sa.update(tables.connections)
+            .where(tables.connections.c.id == connection_id)
+            .values(
+                state=ConnectionState.ACTIVE.value,
+                last_attempt_at=at,
+                last_attempt_outcome=AttemptOutcome.SUCCEEDED.value,
+            )
+        )
+
     async def remove(self, connection_id: str) -> None:
         """`SYN-R08`: the row itself, which takes the credential with it."""
         await self._connection.execute(

@@ -1,0 +1,14 @@
+# `PLD-R03`, `PLD-R05`: turn `PLAID_ENV` into the one Plaid API host the page's Content Security
+# Policy names. The nginx image sources every `*.envsh` in /docker-entrypoint.d/ before it renders
+# its templates, so the variable this exports is what `${PLAID_API_HOST}` is filled in with.
+# An unset or empty value is production, as it is for the API; any other value stops the container
+# and names the setting, as the API does (`OPS-R02`).
+case "${PLAID_ENV:-}" in
+  "" | production) PLAID_API_HOST="https://production.plaid.com" ;;
+  sandbox) PLAID_API_HOST="https://sandbox.plaid.com" ;;
+  *)
+    echo "PLAID_ENV must be production or sandbox, and it is '${PLAID_ENV}', so the web server did not start." >&2
+    return 1 2>/dev/null || exit 1
+    ;;
+esac
+export PLAID_API_HOST

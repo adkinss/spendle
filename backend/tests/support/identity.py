@@ -80,6 +80,9 @@ TABLES: dict[str, sa.Table] = {
     # Slice 27.3's revision: the household's Plaid keys point at `households` and `members`, so a
     # `TRUNCATE` without them is refused by PostgreSQL for the reason above.
     "plaid_keys": sync_tables.plaid_keys,
+    # Slice 27.4's revision: a Plaid connection's Item points at `connections`, so a `TRUNCATE` of
+    # `connections` without it is refused for the reason above.
+    "plaid_items": sync_tables.plaid_items,
     # Slice 4.2's revision: the categories area's two tables point at `households`, `accounts` and
     # `transactions`, and `transactions` and `transaction_splits` now point at `categories`, so a
     # `TRUNCATE` without them is refused by PostgreSQL for the reason above.

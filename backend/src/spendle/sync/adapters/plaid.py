@@ -6,10 +6,10 @@ sandbox hosts — and never at one a member typed. Every call is a `POST` of a J
 household's keys travel in the two headers Plaid names, and an error is read by its `error_code`
 alone (`PLD-R18`).
 
-This module holds what every call shares and the first call, the keys check of `PLD-R01`. The
-calls that make a link token, exchange a public token, read a page of `/transactions/sync` and
-the accounts, and remove an Item are added by the slices that need them, each one more method on
-the same transport.
+This module holds what every call shares and the calls made so far: the keys check of `PLD-R01`, the
+link token (`PLD-R05`, `PLD-R08`), the exchange of a public token (`PLD-R07`) and the read of an
+Item's accounts (`PLD-R11`). The calls that read a page of `/transactions/sync` and remove an Item
+are added by the slices that need them, each one more method on the same transport.
 """
 
 from __future__ import annotations
@@ -26,11 +26,14 @@ from spendle.sync.domain.errors import (
     ProviderAnswerUnreadable,
     ProviderUnreachable,
 )
-from spendle.sync.domain.plaid import HOSTS, PlaidKeys
+from spendle.sync.domain.plaid import HOSTS, PlaidAccount, PlaidExchange, PlaidKeys
 
 #: `PLD-R01`: the call the keys are checked with. It lists one institution, which every pair of keys
 #: may do, so a refusal here is a refusal of the keys and of nothing else.
 KEYS_PATH = "/institutions/get"
+#: `PLD-R07`, `PLD-R11`: the exchange of a public token, and the read of an Item's accounts.
+EXCHANGE_PATH = "/item/public_token/exchange"
+ACCOUNTS_PATH = "/accounts/get"
 #: `PLD-R05`, `PLD-R06`: the call a link token is made with, and what the token asks Link for.
 LINK_CALL_PATH = "/link/token/create"
 CLIENT_NAME = "Spendle"
@@ -54,8 +57,10 @@ class PlaidProvider:
         base: str,
         allow_local_addresses: bool = False,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        redirect_uri: str | None = None,
     ) -> None:
         self._base = base.rstrip("/")
+        self._redirect_uri = redirect_uri or None
         self._allow_local_addresses = allow_local_addresses
         self._timeout = timeout
 
@@ -68,31 +73,55 @@ class PlaidProvider:
         """
         await self._post(KEYS_PATH, keys, {"count": 1, "offset": 0, "country_codes": ["US"]})
 
-    async def link_token(self, keys: PlaidKeys, *, household_id: str) -> str:
-        """`PLD-R05`, `PLD-R06`: one link token, asking for what Spendle reads and nothing more.
+    async def link_token(
+        self, keys: PlaidKeys, *, household_id: str, access_token: str | None = None
+    ) -> str:
+        """`PLD-R05`, `PLD-R06`, `PLD-R08`: one link token, asking for what Spendle reads only.
 
         The product is `transactions`, the history 90 days (which is `SYN-R23`'s first window), the
-        country `US`, the user is the household's own id, and the client name is `Spendle`. No
-        redirect URI is sent: `PLAID_REDIRECT_URI` is slice 27.4's setting, and a desktop browser
-        needs none (`docs/research/plaid.md` section 5). The token is returned and kept nowhere
-        (`PLD-R02`).
+        country `US`, the user is the household's own id, and the client name is `Spendle`. A
+        redirect URI is sent only when the setting holds one, and a desktop browser needs none
+        (`docs/research/plaid.md` section 5). With an access token the call is Link's update mode:
+        it names the Item and asks for no product, because Plaid repairs the login that exists. The
+        token is returned and kept nowhere (`PLD-R02`).
         """
-        answer = await self._post(
-            LINK_CALL_PATH,
-            keys,
-            {
-                "client_name": CLIENT_NAME,
-                "language": "en",
-                "country_codes": [COUNTRY],
-                "user": {"client_user_id": household_id},
-                "products": [PRODUCT],
-                "transactions": {"days_requested": HISTORY_DAYS},
-            },
-        )
+        body: dict[str, Any] = {
+            "client_name": CLIENT_NAME,
+            "language": "en",
+            "country_codes": [COUNTRY],
+            "user": {"client_user_id": household_id},
+        }
+        if access_token is None:
+            body["products"] = [PRODUCT]
+            body["transactions"] = {"days_requested": HISTORY_DAYS}
+        else:
+            body["access_token"] = access_token
+        if self._redirect_uri is not None:
+            body["redirect_uri"] = self._redirect_uri
+        answer = await self._post(LINK_CALL_PATH, keys, body)
         token = answer.get("link_token")
         if not isinstance(token, str) or not token:
             raise ProviderAnswerUnreadable("the answer holds no link token")
         return token
+
+    async def exchange(self, keys: PlaidKeys, public_token: str) -> PlaidExchange:
+        """`PLD-R07`: one call, and the access token and the Item's id it answers with."""
+        answer = await self._post(EXCHANGE_PATH, keys, {"public_token": public_token})
+        access_token = answer.get("access_token")
+        item_id = answer.get("item_id")
+        if not isinstance(access_token, str) or not access_token:
+            raise ProviderAnswerUnreadable("the answer holds no access token")
+        if not isinstance(item_id, str) or not item_id:
+            raise ProviderAnswerUnreadable("the answer holds no Item id")
+        return PlaidExchange(access_token=access_token, item_id=item_id)
+
+    async def accounts(self, keys: PlaidKeys, access_token: str) -> tuple[PlaidAccount, ...]:
+        """`PLD-R11`, `PLD-R12`: the Item's accounts, from one call and nothing else."""
+        answer = await self._post(ACCOUNTS_PATH, keys, {"access_token": access_token})
+        held = answer.get("accounts")
+        if not isinstance(held, list):
+            raise ProviderAnswerUnreadable("the answer holds no accounts")
+        return tuple(_account(one) for one in held)
 
     def _refuse_a_base_the_rule_does_not_allow(self) -> None:
         """`PLD-R03`: with the test-only setting off, only Plaid's two hosts may be called.
@@ -151,3 +180,26 @@ def _read(answer: httpx.Response) -> dict[str, Any]:
     if not answer.is_success:
         raise PlaidRefused(answer.status_code, error_code=str(held.get("error_code") or ""))
     return held
+
+
+def _account(one: object) -> PlaidAccount:
+    """`PLD-R12`: one account of the answer, or the refusal to read an answer that is not one."""
+    if not isinstance(one, dict):
+        raise ProviderAnswerUnreadable("an account is not an object")
+    account_id = one.get("account_id")
+    if not isinstance(account_id, str) or not account_id:
+        raise ProviderAnswerUnreadable("an account holds no id")
+    balances = one.get("balances")
+    balances = balances if isinstance(balances, dict) else {}
+    current = balances.get("current")
+    currency = balances.get("iso_currency_code") or balances.get("unofficial_currency_code")
+    mask = one.get("mask")
+    return PlaidAccount(
+        account_id=account_id,
+        name=str(one.get("name") or account_id),
+        currency=str(currency or ""),
+        mask=mask if isinstance(mask, str) else None,
+        kind=str(one.get("type") or ""),
+        subtype=str(one.get("subtype") or ""),
+        current=None if current is None else str(current),
+    )

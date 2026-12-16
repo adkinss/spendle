@@ -31,7 +31,7 @@ from spendle.sync.domain.activity import ActivityFile
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.mapping import ReportedAccount
 from spendle.sync.domain.paypal import PayPalCredential
-from spendle.sync.domain.plaid import HeldKeys, PlaidKeys
+from spendle.sync.domain.plaid import HeldKeys, PlaidAccount, PlaidExchange, PlaidKeys
 from spendle.sync.domain.reported import ReportedSet
 from spendle.sync.domain.runs import RunInProgress, SyncRun
 from spendle.sync.domain.services import Service
@@ -116,8 +116,22 @@ class Plaid(Protocol):
         """
         ...
 
-    async def link_token(self, keys: PlaidKeys, *, household_id: str) -> str:
-        """`PLD-R05`, `PLD-R06`: one link token for the household, which Link is opened with."""
+    async def link_token(
+        self, keys: PlaidKeys, *, household_id: str, access_token: str | None = None
+    ) -> str:
+        """`PLD-R05`, `PLD-R06`: one link token for the household, which Link is opened with.
+
+        With an `access_token` it is a token for update mode (`PLD-R08`): the Item's own, so Link
+        repairs the login that already exists rather than making another.
+        """
+        ...
+
+    async def exchange(self, keys: PlaidKeys, public_token: str) -> PlaidExchange:
+        """`PLD-R07`: a public token for the access token and the Item's id, in one call."""
+        ...
+
+    async def accounts(self, keys: PlaidKeys, access_token: str) -> tuple[PlaidAccount, ...]:
+        """`PLD-R11`: the Item's accounts, in one call to `/accounts/get`."""
         ...
 
 
@@ -137,6 +151,15 @@ class PlaidKeysHeld(Protocol):
         self, household_id: str, *, keys: PlaidKeys, checked_at: datetime, checked_by: str
     ) -> None:
         """The household's keys, written or replaced in one statement. No connection is touched."""
+        ...
+
+
+@runtime_checkable
+class PlaidItems(Protocol):
+    """`PLD-R07`: the Item of a Plaid connection, which is a fact about it and no secret."""
+
+    async def add(self, connection_id: str, *, item_id: str) -> None:
+        """The Item a new connection was made for, holding no cursor yet."""
         ...
 
 
@@ -233,6 +256,12 @@ class Connections(Protocol):
         move together here as they do in `disconnect`. A PayPal connection reaches this through
         Edit's "new client ID and secret" (`PPL-R07`) with the credential's own stored text, and for
         the same reason: the check that proved the credential worked *is* an attempt that succeeded.
+        """
+        ...
+
+    async def reactivate(self, connection_id: str, *, at: datetime) -> None:
+        """`PLD-R08`, `SYN-R33`: back to `ACTIVE` with the credential untouched, and the attempt
+        that proved it recorded. The credential is not replaced, so nothing here is encrypted.
         """
         ...
 
@@ -728,6 +757,8 @@ class Repositories(Protocol):
     connections: Connections
     #: `PLD-R01`: the household's one set of Plaid keys.
     plaid_keys: PlaidKeysHeld
+    #: `PLD-R07`: the Item each Plaid connection was made for.
+    plaid_items: PlaidItems
     reported: ReportedAccounts
     linked: LinkedAccounts
     synced: SyncedRows

@@ -114,6 +114,7 @@ services:
       # `PLD-R03`: Plaid's environment (empty is production) and the switch only the tests turn on.
       PLAID_ENV: ${PLAID_ENV:-}
       PLAID_ALLOW_LOCAL_ADDRESSES: ${PLAID_ALLOW_LOCAL_ADDRESSES:-0}
+      PLAID_REDIRECT_URI: ${PLAID_REDIRECT_URI:-}
       API_BIND: ${API_BIND:-0.0.0.0}
     depends_on:
       postgres:
@@ -164,6 +165,7 @@ services:
       # `PLD-R03`: Plaid's environment (empty is production) and the switch only the tests turn on.
       PLAID_ENV: ${PLAID_ENV:-}
       PLAID_ALLOW_LOCAL_ADDRESSES: ${PLAID_ALLOW_LOCAL_ADDRESSES:-0}
+      PLAID_REDIRECT_URI: ${PLAID_REDIRECT_URI:-}
     volumes:
       # The backups outlive the container and can be copied off the machine; the image makes the
       # directory belong to the user the container runs as, so a fresh volume needs no host chown.
@@ -182,6 +184,10 @@ services:
       dockerfile: docker/frontend.Dockerfile
     profiles: ["app"]
     restart: unless-stopped
+    environment:
+      # PLD-R05: the web server names the same Plaid host in its policy as the API calls, and
+      # refuses to start on a value that is neither of Plaid's two environments.
+      PLAID_ENV: ${PLAID_ENV:-}
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
     depends_on:

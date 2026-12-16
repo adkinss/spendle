@@ -78,6 +78,7 @@ TABLES: dict[str, sa.Table] = {
     "connection_accounts": sync_tables.connection_accounts,
     "sync_runs": sync_tables.sync_runs,
     "plaid_keys": sync_tables.plaid_keys,
+    "plaid_items": sync_tables.plaid_items,
     # Slice 4.2's revision: the categories area's two tables point at `households`, `accounts`
     # and `transactions`, so a `TRUNCATE` without them is refused for the reason above.
     "categories": categories_tables.categories,

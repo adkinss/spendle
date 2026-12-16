@@ -10,7 +10,7 @@ from starlette.types import Lifespan
 
 from spendle.operations.adapters.environment import Settings
 from spendle.operations.api.errors import install_error_handlers
-from spendle.operations.api.headers import SecurityHeaders
+from spendle.operations.api.headers import DEFAULT_PLAID_API_HOST, SecurityHeaders, security_headers
 from spendle.operations.api.health import health_router
 from spendle.operations.application.ports import ReadinessProbe
 
@@ -57,16 +57,18 @@ def create_app(
     routers: Sequence[APIRouter] = (),
     middleware: Sequence[Middleware] = (),
     lifespan: Lifespan[FastAPI] | None = None,
+    plaid_api_host: str = DEFAULT_PLAID_API_HOST,
 ) -> SecurityHeaders:
     """The ASGI application the server runs: `build_api_app` inside the security headers.
 
     The headers are the outer layer rather than a middleware inside the framework, because a failure
     the framework answers for itself — a 500 from a route that raised — is still a browser response
     and must carry them (`OPS-R39`). They also cover the gate's own refusal, which never reaches a
-    route at all.
+    route at all. `plaid_api_host` is the one Plaid host the policy names (`PLD-R05`).
     """
     return SecurityHeaders(
         build_api_app(
             settings, probes=probes, routers=routers, middleware=middleware, lifespan=lifespan
-        )
+        ),
+        headers=security_headers(plaid_api_host),
     )

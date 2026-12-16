@@ -351,13 +351,20 @@ from spendle.sync.application.paypal import (
     AddPayPalFileConnection,
     ReplacePayPalCredential,
 )
-from spendle.sync.application.plaid import AskForALinkToken, EnterPlaidKeys, ReadPlaidKeys
+from spendle.sync.application.plaid import (
+    AskForALinkToken,
+    AskForAnUpdateLinkToken,
+    ConnectABank,
+    EnterPlaidKeys,
+    ReadPlaidKeys,
+    ReconnectWithPlaid,
+)
 from spendle.sync.application.retrying import Sleeper, wait_for
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
 from spendle.sync.application.venmo import AddVenmoConnection
 from spendle.sync.domain.paypal import LIVE_BASE, base_address
-from spendle.sync.domain.plaid import plaid_base
+from spendle.sync.domain.plaid import check_redirect_uri, plaid_base
 from spendle.tags.adapters.database import SqlDatabase as TagsDatabase
 from spendle.tags.adapters.database import create_database as create_tags_database
 from spendle.tags.adapters.exporting import SqlTheTagFiles, TheTagsAnExportHolds
@@ -544,9 +551,13 @@ def build(
     # unless the test-only exception of `specs/016-plaid.md` section 4 is on, which is off in
     # every deployment. The one client is handed to every act that calls Plaid, so the address
     # they call is the setting's alone.
+    plaid_address = plaid_base(settings.plaid_env, allow_local=settings.plaid_allow_local_addresses)
+    # `PLD-R06`: a redirect URI that is not `https` refuses the start while Plaid is Production.
+    check_redirect_uri(settings.plaid_redirect_uri, base=plaid_address)
     plaid = PlaidProvider(
-        base=plaid_base(settings.plaid_env, allow_local=settings.plaid_allow_local_addresses),
+        base=plaid_address,
         allow_local_addresses=settings.plaid_allow_local_addresses,
+        redirect_uri=settings.plaid_redirect_uri,
     )
     # The insights area's own transaction (`007`, 7.4g1). Four answers come in from other areas —
     # the categories area's record of the name setup gave the fees category (`CAT-R37`, `INS-R20`),
@@ -703,6 +714,8 @@ def build(
     return create_app(
         settings,
         probes=[probe, schema],
+        # `PLD-R05`: the policy names the one Plaid host this instance calls.
+        plaid_api_host=plaid_address,
         routers=[
             setup_router(
                 state=state,
@@ -936,6 +949,13 @@ def build(
                 enter_plaid_keys=EnterPlaidKeys(database=sync_database, plaid=plaid, clock=clock),
                 read_plaid_keys=ReadPlaidKeys(database=sync_database),
                 ask_for_a_link_token=AskForALinkToken(database=sync_database, plaid=plaid),
+                connect_a_bank=ConnectABank(database=sync_database, plaid=plaid, clock=clock),
+                ask_for_an_update_link_token=AskForAnUpdateLinkToken(
+                    database=sync_database, plaid=plaid
+                ),
+                reconnect_with_plaid=ReconnectWithPlaid(
+                    database=sync_database, plaid=plaid, clock=clock
+                ),
             ),
             # The accounts a connection's bank reported, and the three decisions an Owner makes
             # about them (`SYN-R14` to `SYN-R20`): the same sync database, because the mapping and

@@ -22,5 +22,9 @@ RUN pnpm build
 # The final image runs as a user that is not root, and listens on 8080 (OPS-R04).
 FROM nginxinc/nginx-unprivileged:1.30.5-alpine
 
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# PLD-R05, OPS-R39: the policy names the Plaid host of PLAID_ENV, so the configuration is a
+# template that the image fills in at start, and 05-plaid-host.envsh turns the setting into the host.
+ENV NGINX_ENVSUBST_FILTER=^PLAID_API_HOST$
+COPY --chmod=755 docker/05-plaid-host.envsh /docker-entrypoint.d/05-plaid-host.envsh
+COPY docker/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html

@@ -53,6 +53,7 @@ TABLES: dict[str, sa.Table] = {
     "connection_accounts": tables.connection_accounts,
     "sync_runs": tables.sync_runs,
     "plaid_keys": tables.plaid_keys,
+    "plaid_items": tables.plaid_items,
 }
 TRUNCATE_ALL = sa.text(
     f"TRUNCATE TABLE {', '.join(sorted(TABLES))}, accounts, transactions, households, members"
@@ -552,3 +553,37 @@ async def test_PLD_R01_a_household_holds_one_set_of_keys_and_never_a_blank_one(
         "checked_at",
         "checked_by_member_id",
     }
+
+
+@pytest.mark.anyio
+async def test_PLD_R07_an_item_belongs_to_one_connection_and_never_holds_a_blank(
+    database: TestDatabase,
+) -> None:
+    """`PLD-R07`, `PLD-R09`: the connection is the row, a cursor may be empty, and none is blank.
+
+    The Item's id and the cursor are the two facts a Plaid connection holds besides its token, and
+    no fact else: the access token has the connection's one sealed column (`SYN-R09`).
+    """
+    household_id, member_id = await a_household_and_a_member(database)
+    async with committed(database) as connection:
+        connection_id = await add_connection(
+            connection, household_id, member_id, name="First Platypus Bank", service="PLAID"
+        )
+        await connection.execute(
+            sa.insert(tables.plaid_items).values(connection_id=connection_id, item_id="item-1")
+        )
+    for broken in (
+        {"item_id": "item-2"},
+        {"connection_id": str(uuid.uuid4())},
+        {"item_id": "  "},
+        {"cursor": "  "},
+    ):
+        values = {"connection_id": connection_id, "item_id": "item-3", **broken}
+        with pytest.raises(IntegrityError):
+            async with committed(database) as connection:
+                await connection.execute(sa.insert(tables.plaid_items).values(**values))
+    assert await count_of(database, "plaid_items") == 1
+    assert await columns_of(database, "plaid_items") == {"connection_id", "item_id", "cursor"}
+    async with committed(database) as connection:
+        await connection.execute(sa.delete(tables.connections))
+    assert await count_of(database, "plaid_items") == 0, "an abandoned connection kept its Item"

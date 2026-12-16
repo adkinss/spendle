@@ -1,6 +1,6 @@
 # Plaid: the one answer that carries a link token, and what the keys' facts say
 
-**Drafted on 2026-12-15, awaiting the user's approval.** `PLD-R02` restated, `PLD-S03` restated, and
+**Drafted and approved by the user on 2026-12-15, and applied to `specs/016-plaid.md` in slice 27.3.** `PLD-R02` restated, `PLD-S03` restated, and
 `PLD-R21` and `PLD-S25` added to `specs/016-plaid.md`. No other spec moves. This is found by slice 27.3 of
 `PLAN.md` (D73), before any of its tests were written. The user chose this amendment on 2026-12-15 when
 asked how to settle the conflict in section 1.

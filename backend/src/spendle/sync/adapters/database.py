@@ -29,6 +29,7 @@ from sqlalchemy.pool import NullPool
 
 from spendle.shared.application.ports import CredentialCipher
 from spendle.sync.adapters.connections import SqlConnections
+from spendle.sync.adapters.plaid_items import SqlPlaidItems
 from spendle.sync.adapters.plaid_keys import SqlPlaidKeys
 from spendle.sync.adapters.reported import SqlReportedAccounts
 from spendle.sync.adapters.runs import SqlSyncRuns
@@ -39,6 +40,7 @@ from spendle.sync.application.ports import (
     Households,
     ImportedRows,
     LinkedAccounts,
+    PlaidItems,
     PlaidKeysHeld,
     ReadableAccountIds,
     ReportedAccounts,
@@ -98,6 +100,7 @@ class SqlRepositories:
     ) -> None:
         self.connections: Connections = SqlConnections(connection, cipher=cipher)
         self.plaid_keys: PlaidKeysHeld = SqlPlaidKeys(connection, cipher=cipher)
+        self.plaid_items: PlaidItems = SqlPlaidItems(connection)
         self.reported: ReportedAccounts = SqlReportedAccounts(connection)
         self.runs: SyncRuns = SqlSyncRuns(connection)
         self.linked: LinkedAccounts = linked

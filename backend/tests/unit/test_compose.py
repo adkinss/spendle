@@ -34,7 +34,7 @@ PAYPAL_SETTINGS = ("PAYPAL_API_BASE", "PAYPAL_ALLOW_LOCAL_ADDRESSES")
 #: The switches of `SYN-R03` and `PPL-R03` that a container is given, the SimpleFIN one included
 #: because it is the same promise about the same kind of setting and it is passed on the same way.
 #: `PLD-R03`: the two settings a household points Spendle at Plaid with, or the tests at the fake.
-PLAID_SETTINGS = ("PLAID_ENV", "PLAID_ALLOW_LOCAL_ADDRESSES")
+PLAID_SETTINGS = ("PLAID_ENV", "PLAID_ALLOW_LOCAL_ADDRESSES", "PLAID_REDIRECT_URI")
 LOCAL_ADDRESSES_SETTINGS = ("SIMPLEFIN_ALLOW_LOCAL_ADDRESSES", *PAYPAL_SETTINGS, *PLAID_SETTINGS)
 
 
@@ -162,6 +162,14 @@ def test_the_application_services_are_given_the_settings_that_point_it_at_a_prov
     assert "PLAID_ALLOW_LOCAL_ADDRESSES: ${PLAID_ALLOW_LOCAL_ADDRESSES:-0}" in api, (
         "the API's Plaid test-only switch does not default to off"
     )
+    # `PLD-R06`: no redirect URI unless `.env` sets one.
+    assert "PLAID_REDIRECT_URI: ${PLAID_REDIRECT_URI:-}" in api, (
+        "the API's PLAID_REDIRECT_URI has a default other than the empty value"
+    )
+    # `PLD-R05`: the web server names the same Plaid host, from the same setting, and only it.
+    web = service_blocks()["web"]
+    assert the_service_environment(web) == {"PLAID_ENV"}, "the web server takes another setting"
+    assert "PLAID_ENV: ${PLAID_ENV:-}" in web, "the web server's PLAID_ENV has another default"
 
 
 def test_the_worker_is_told_where_a_backup_goes_and_has_somewhere_to_write_it() -> None:

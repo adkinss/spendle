@@ -158,6 +158,7 @@ FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("sync_runs", "connection_id", "connections.id", "RESTRICT"),
     ("plaid_keys", "household_id", "households.id", "RESTRICT"),
     ("plaid_keys", "checked_by_member_id", "members.id", "RESTRICT"),
+    ("plaid_items", "connection_id", "connections.id", "CASCADE"),
 )
 
 connection_accounts = sa.Table(
@@ -264,4 +265,26 @@ plaid_keys = sa.Table(
     sa.Column("checked_at", sa.DateTime(timezone=True), nullable=False),
     sa.Column("checked_by_member_id", sa.Uuid(as_uuid=False), nullable=False),
     sa.CheckConstraint(not_blank("encrypted_keys"), name="stored_keys_are_not_blank"),
+)
+
+#: `PLD-R07`, `PLD-R09`: what a Plaid connection holds besides its token: the Item's id, which Plaid
+#: gave when the public token was exchanged, and the cursor `/transactions/sync` last returned,
+#: which
+#: is nothing until the first sync stores one (slice 27.5). One row for one connection, so the
+#: connection is the primary key. The access token is not here: it is the connection's one
+#: credential and has one column (`SYN-R09`). The key to `connections` is this area's own, and it
+#: cascades because abandoning a staged connection (`SYN-R08`) deletes the row it points at.
+plaid_items = sa.Table(
+    "plaid_items",
+    metadata,
+    sa.Column(
+        "connection_id",
+        sa.Uuid(as_uuid=False),
+        sa.ForeignKey("connections.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    sa.Column("item_id", sa.Text, nullable=False),
+    sa.Column("cursor", sa.Text, nullable=True),
+    sa.CheckConstraint(not_blank("item_id"), name="item_id_is_not_blank"),
+    sa.CheckConstraint("cursor IS NULL OR " + not_blank("cursor"), name="a_cursor_is_not_blank"),
 )

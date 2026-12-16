@@ -11,10 +11,11 @@ deployment.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
+from urllib.parse import urlsplit
 
-from spendle.shared.domain.errors import CredentialUnreadable
+from spendle.shared.domain.errors import CredentialUnreadable, InvalidSetting
 from spendle.sync.domain.errors import PlaidEnvNotAllowed
 
 #: `PLD-R03`: Plaid's production host, which is what the setting means when it is not set at all.
@@ -99,3 +100,54 @@ class HeldKeys:
     keys: PlaidKeys
     checked_at: datetime
     checked_by_member_id: str
+
+
+#: `PLD-R06`: the setting a refusal of the redirect URI names.
+REDIRECT_SETTING = "PLAID_REDIRECT_URI"
+#: `PLD-R07`: the connection's name when Link reported none, which is the word for the service.
+DEFAULT_PLAID_NAME = "Plaid"
+
+
+def check_redirect_uri(uri: str | None, *, base: str) -> None:
+    """`PLD-R06`, `PLD-S07`: Production asks for `https`, so a start with anything else is refused.
+
+    The rule is about the two together: Sandbox accepts `http://localhost`, and an unset or empty
+    setting means no redirect URI at all. The refusal names the setting, as every refusal of a
+    setting does (`OPS-R02`), before any request is made.
+    """
+    if not uri or base != PRODUCTION_BASE:
+        return
+    if urlsplit(uri).scheme != "https":
+        raise InvalidSetting(
+            REDIRECT_SETTING, "Use an https address while PLAID_ENV is production."
+        )
+
+
+@dataclass(frozen=True)
+class PlaidExchange:
+    """`PLD-R07`: what Plaid answers for a public token: the whole credential, and the Item's id.
+
+    Both are kept out of `repr`, so an exchange that reaches a log line or a trace says nothing
+    (`SYN-R11`). The access token is the connection's one secret and is stored encrypted
+    (`PLD-R02`); the Item's id is a fact about the connection and is stored in the clear.
+    """
+
+    access_token: str = field(default="", repr=False)
+    item_id: str = field(default="", repr=False)
+
+
+@dataclass(frozen=True)
+class PlaidAccount:
+    """`PLD-R11`, `PLD-R12`: one account of `/accounts/get`, as Plaid names its facts.
+
+    The balance is the text of `balances.current` and not a number, so a rounding rule has one
+    home (`SPD-R02`) and it is not the reading of an answer.
+    """
+
+    account_id: str
+    name: str
+    currency: str
+    mask: str | None = None
+    kind: str = ""
+    subtype: str = ""
+    current: str | None = None

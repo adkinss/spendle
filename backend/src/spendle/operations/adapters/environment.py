@@ -57,6 +57,10 @@ class Settings(BaseModel):
     #: `PLD-R03`: the test-only exception, for the Plaid fake of `specs/016-plaid.md` section 4.
     #: Off in every deployment; with it on, `PLAID_ENV` may hold the fake's loopback address.
     plaid_allow_local_addresses: bool = False
+    #: `PLD-R06`: where Plaid sends the member back after a bank's own sign-in, or nothing at all
+    #: (nothing means the link token carries none, which a desktop browser needs not). Whether it
+    #: may be `http` depends on `PLAID_ENV`, so the composition root judges that half.
+    plaid_redirect_uri: str | None = None
     llm_base_url: str | None = None
     llm_model: str | None = None
     llm_daily_limit: int = 20
@@ -161,6 +165,11 @@ class Settings(BaseModel):
     @classmethod
     def _plaid_allow_local_addresses(cls, value: str) -> bool:
         return rules.check_flag(value, setting="PLAID_ALLOW_LOCAL_ADDRESSES")
+
+    @field_validator("plaid_redirect_uri", mode="before")
+    @classmethod
+    def _plaid_redirect_uri(cls, value: str | None) -> str | None:
+        return rules.check_optional_url(value, setting="PLAID_REDIRECT_URI")
 
     @field_validator("llm_base_url", mode="before")
     @classmethod

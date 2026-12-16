@@ -3472,8 +3472,8 @@ them. 27.9 runs `scripts/check.sh` with no flag.
 - [x] **27.2 The Plaid fake and the client, RED first (`PLD-R03`, `PLD-S04`). Done on 2026-12-15.** See the 27.2 note.
 - [x] **27.3 The household's keys and the `PLAID` service: the tile, the limit of 10, the settings
   (`PLD-R01`, `R02`, `R04`, `R21`; `PLD-S01` to `S03`, `S05`, `S25`). Done on 2026-12-15.** See the 27.3 note.
-- [ ] **27.4 Link: the link token, the exchange, the connection made, update mode (`PLD-R05` to `R08`;
-  `PLD-S06` to `S10`).**
+- [x] **27.4 Link: the link token, the exchange, the connection made, update mode (`PLD-R05` to `R08`;
+  `PLD-S06` to `S10`). Done on 2026-12-16, server half.** See the 27.4 note.
 - [ ] **27.5 The sync: the cursor, the pages, what is stored, the balances (`PLD-R09` to `R17`; `PLD-S11`
   to `S21`).**
 - [ ] **27.6 The failures, the state sentences and Disconnect (`PLD-R18` to `R20`; `PLD-S22` to `S24`).**
@@ -23877,3 +23877,81 @@ now expects 8 connections (was 7), plus a new test of `plaid_keys`; `TABLES` in 
 - **`PLD-S03`'s run-record half** is read over an empty run table here; 27.5 and 27.6 add the failed and the
   successful sync that fill it.
 - **The tile and the Plaid page** are 27.8. This slice is the server half only.
+
+
+### Phase 27, slice 27.4 — Link on the server, 2026-12-16
+
+**The one decision the user made.** The browser takes its Content Security Policy from nginx, and `PLD-R05` names
+*the API host of `PLAID_ENV`*. The user chose the exact form: `docker/nginx.conf` is a template, the web
+container is given `PLAID_ENV`, and the API builds the same policy from its settings. Nothing in `specs/` moved.
+
+**RED, recorded before the source.** `s274-red` (`test_plaid_link.py` alone): `9 failed, 1 passed`, each
+`{"detail":"Not Found"}` or a `KeyError` on a missing field. `s274-red3` (that file, `test_plaid_provider.py`,
+`test_headers.py`, `test_the_headers.py`): `exit=1`, `14 failed, 14 passed, 1 error`. The failures: the three
+routes did not exist; `Settings` had no `plaid_redirect_uri`; `DID NOT RAISE InvalidSetting` for `http` in
+production; `AssertionError: production` and `the setup page` for the policy that named no Plaid source; and
+`ImportError: cannot import name 'security_headers'`. Each is a missing thing or a wrong answer, never a typo in a
+test.
+
+**What was built.**
+- **Link's three routes**, all an Owner's (`SYN-R01`): `POST /api/plaid/connections` (the exchange: room and keys
+  are read first, then one call, then the connection, its sealed token and its Item in one transaction, then one
+  `/accounts/get` that lists the accounts), `POST /api/plaid/connections/{id}/link-token` (update mode: the
+  connection's own token goes to Plaid and no product is asked for) and `POST /api/plaid/connections/{id}/reconnect`
+  (one read Plaid must answer, and only then `ACTIVE`, with the token, cursor and accounts untouched).
+- **`plaid_items`** (migration `0033_plaid_items`): one row per Plaid connection, holding the Item's id and the
+  cursor (empty until 27.5). The connection is the primary key and the key cascades, so abandoning a staged
+  connection takes the Item with it. `FOREIGN_KEYS`, the three truncation lists and the schema test carry it.
+- **`PLAID_REDIRECT_URI`**: optional, in `Settings`, `.env.example` and both compose services; the link token carries
+  it only when it is set; `check_redirect_uri` refuses the start when it is not `https` while `PLAID_ENV` is
+  production, naming the setting. The API and the worker both judge it.
+- **The policy** (`OPS-R39`, `PLD-R05`): `security_headers(host)` builds it. It names Link's script, Link's frame
+  (`frame-src https://cdn.plaid.com/`) and `connect-src 'self'` plus the one host of `PLAID_ENV`, and no other outside
+  source. `docker/nginx.conf` holds `${PLAID_API_HOST}`; `docker/05-plaid-host.envsh` turns `PLAID_ENV` into the host
+  and stops the container, naming the setting, for any other value; the Dockerfile copies the script with mode 755
+  and sets `NGINX_ENVSUBST_FILTER` so nginx's own `$uri` and `$host` stay as they are; compose gives `web` the one
+  setting.
+
+**GREEN.** `s274-green6` (`scripts/check-slice.sh` over the link, provider, headers, keys, both schema, layering,
+compose and settings tests): `exit=0`, ruff clean, `mypy --strict: no issues found in 766 source files`,
+`157 passed`. Wider: `s274-wide` (`tests/unit`, `tests/integration/sync`, the identity schema test and
+`tests/integration/operations`) found `1 failed, 1387 passed`, the plain-words guard, which read my refusal
+`must be an https:// address ...` as a fragment; the sentence is now `Use an https address while PLAID_ENV is
+production.` and `s274-plain` (the guard and the provider test) finished `exit=0`, `31 passed`. The whole wide set was then rerun: `s274-wide2` → `finished name=s274-wide2 exit=0`, `1388 passed`.
+
+**The real image, by hand.** `test_headers.py` renders the template with the same script, but that is a copy of
+the image's steps and not the image. So the unmodified `nginxinc/nginx-unprivileged:1.30.5-alpine` was run with the
+template and the script mounted: `PLAID_ENV=sandbox` renders `connect-src 'self' https://sandbox.plaid.com`, an
+unset or `production` value renders the production host, `bogus` exits `1` printing `PLAID_ENV must be production
+or sandbox, and it is 'bogus'`, and `$uri` and `$host` survive. **It found a real bug:** the first run said
+`Ignoring /docker-entrypoint.d/05-plaid-host.envsh, not executable`, because nginx ignores a script without the
+mode, so the policy would have kept a variable nobody filled in. The file is now executable, the Dockerfile copies it
+with `--chmod=755`, and `test_PLD_S06_the_web_servers_script_is_one_the_image_will_run` holds both. The Dockerfile
+itself was **not built** here (the frontend build is long); only its two new lines were exercised, by mounting.
+
+**Existing tests edited, each by an approved rule.** `test_headers.py` (the policy test now expects Link's script
+in `script-src`; the nginx test renders for each environment; both pin `OPS-R39` as restated 2026-12-15),
+`test_the_headers.py` (`script-src`, the outside sources, and `https:` leaving the forbidden list because the three
+named sources are `https:` addresses), `test_compose.py` (the web service's one setting, and the redirect URI),
+`test_schema.py` (sync: `plaid_items` in `TABLES` and a test of it; identity: `TABLES`). `test_plaid_keys.py`
+is untouched. No assertion was weakened.
+
+**What this slice does not prove.**
+- **No real Link ran.** The page, the script tag and the stand-in `Plaid.create` are slice 27.8. Nothing here has
+  opened Plaid's frame in a browser, so whether the three sources are *enough* for Link to run is a claim the
+  27.9 manual check must confirm; Plaid's own advice is what this follows (`docs/research/plaid.md` section 5).
+- **The institution's name comes from the page.** Plaid's exchange answers none, so the page sends the name Link
+  reported (`metadata.institution.name`) and a missing or blank one is *Plaid*. A name that a client sends is the
+  client's word; it is trimmed and limited by `SYN-R07` and is a label only.
+- **A first read that fails keeps the connection** (`test_PLD_S08_a_first_read_that_fails_...`): the Item exists at
+  Plaid by then, and forgetting it would leave it counted against Plaid's ten with nothing to remove it. The
+  accounts are then listed by the first sync. This is my reading of `PLD-R07`'s "the connection's first read SHALL
+  list its reported accounts" and it is stated here for the user's review.
+- **`conn_id` is the Item's id** for each reported account, and a currency Plaid names none for is stored as `XXX`
+  (ISO's "no currency"), so `PLD-R15` can keep such an account from being mapped in 27.5.
+- **`PLD-S09`** (the closed Link sends nothing) and the page half of **`PLD-S06`** are 27.8's: they are about the
+  page. This slice proves the server half of both.
+- **A staged connection:** the exchange makes a connection that is `ACTIVE` with no attempt recorded, as PayPal's
+  creation does; `ValidateConnection` for a Plaid connection is 27.5's.
+- **Update mode's reconnect reads `/accounts/get`**, one call, as its proof. The spec does not name the call; this is
+  my choice and the 27.9 check confirms Plaid answers it for a repaired Item.

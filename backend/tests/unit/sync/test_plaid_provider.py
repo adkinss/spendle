@@ -18,6 +18,7 @@ import pytest
 
 from spendle.entrypoints.api import build
 from spendle.operations.adapters.environment import read_settings
+from spendle.shared.domain.errors import InvalidSetting
 from spendle.sync.adapters.plaid import PlaidProvider
 from spendle.sync.domain.errors import (
     PlaidEnvNotAllowed,
@@ -57,6 +58,40 @@ def test_PLD_S04_spendle_refuses_to_start_on_an_environment_plaid_does_not_have(
     with pytest.raises(PlaidEnvNotAllowed) as refused:
         build(settings)
     assert "PLAID_ENV" in str(refused.value)
+
+
+def test_PLD_S07_a_redirect_uri_that_is_not_https_refuses_the_start_in_production() -> None:
+    """`PLD-R06`: `http` is for Sandbox only, and the refusal names `PLAID_REDIRECT_URI`."""
+    for environment in (None, "", "production"):
+        settings = read_settings(
+            environment_with(PLAID_ENV=environment, PLAID_REDIRECT_URI="http://localhost:8080/")
+        )
+        with pytest.raises(InvalidSetting) as refused:
+            build(settings)
+        assert "PLAID_REDIRECT_URI" in str(refused.value), f"PLAID_ENV={environment!r}"
+
+
+def test_PLD_S07_an_https_uri_is_allowed_in_production_and_any_uri_in_the_sandbox() -> None:
+    """`PLD-R06`: the rule is about `production` and `http` together, and about nothing else."""
+    allowed = (
+        ("production", "https://spendle.example/plaid/"),
+        ("sandbox", "https://spendle.example/plaid/"),
+        ("sandbox", "http://localhost:8080/"),
+        ("production", None),
+    )
+    for environment, uri in allowed:
+        settings = read_settings(environment_with(PLAID_ENV=environment, PLAID_REDIRECT_URI=uri))
+        assert build(settings) is not None, (environment, uri)
+
+
+def test_PLD_S07_a_redirect_uri_that_is_not_an_address_is_refused_by_the_reader() -> None:
+    """`PLD-R06`: empty means no redirect URI, and a value that is no address is refused."""
+    assert read_settings(environment_with()).plaid_redirect_uri is None
+    held = read_settings(environment_with(PLAID_REDIRECT_URI="https://spendle.example/plaid/"))
+    assert held.plaid_redirect_uri == "https://spendle.example/plaid/"
+    with pytest.raises(InvalidSetting) as refused:
+        read_settings(environment_with(PLAID_REDIRECT_URI="spendle.example"))
+    assert "PLAID_REDIRECT_URI" in str(refused.value)
 
 
 def test_PLD_S04_the_two_settings_are_read_with_their_defaults() -> None:

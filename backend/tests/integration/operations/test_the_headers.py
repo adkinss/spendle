@@ -30,7 +30,12 @@ ALLOWED_REFERRER_POLICIES = {
 }
 #: What the policy must not allow: a page's own inline script or style, a string evaluated as one,
 #: any origin at all, and any scheme that is not the application's own files.
-FORBIDDEN_SOURCES = ("'unsafe-inline'", "'unsafe-eval'", "'unsafe-hashes'", "*", "http:", "https:")
+FORBIDDEN_SOURCES = ("'unsafe-inline'", "'unsafe-eval'", "'unsafe-hashes'", "*", "http:")
+#: `PLD-R05`, restated `OPS-R39`: the three outside sources, and the only ones. The host is the one
+#: `PLAID_ENV` names, which is production for the application built here.
+PLAID_SCRIPT = "https://cdn.plaid.com/link/v2/stable/link-initialize.js"
+PLAID_FRAME = "https://cdn.plaid.com/"
+PLAID_HOSTS = {"production": "https://production.plaid.com", "sandbox": "https://sandbox.plaid.com"}
 
 
 @pytest.fixture(autouse=True)
@@ -57,16 +62,18 @@ def directives(policy: str) -> dict[str, list[str]]:
     return read
 
 
-def the_four(response: httpx.Response, *, where: str) -> None:
+def the_four(response: httpx.Response, *, where: str, plaid_env: str = "production") -> None:
     """`OPS-R39`: the four headers of one browser response, as a policy rather than as a string."""
     policy = directives(response.headers["content-security-policy"])
 
     # Only the application's own script and style: nothing of the page's own, nothing from another
     # origin, and no plugin content at all.
     assert policy["default-src"] == ["'self'"], where
-    assert policy["script-src"] == ["'self'"], where
+    assert policy["script-src"] == ["'self'", PLAID_SCRIPT], where
     assert policy["style-src"] == ["'self'"], where
     assert policy["object-src"] == ["'none'"], where
+    outside = {s for sources in policy.values() for s in sources if "://" in s}
+    assert outside == {PLAID_SCRIPT, PLAID_FRAME, PLAID_HOSTS[plaid_env]}, where
     for forbidden in FORBIDDEN_SOURCES:
         assert forbidden not in response.headers["content-security-policy"], f"{where}: {forbidden}"
 
@@ -112,3 +119,18 @@ async def test_OPS_S31_every_browser_response_carries_the_four_headers(app: ASGI
         nobody = await browser.get("/nothing-here")
         assert nobody.status_code == 404
         the_four(nobody, where="an answer nobody wrote")
+
+
+@pytest.mark.anyio
+async def test_PLD_S06_the_api_names_the_host_of_the_environment_it_runs_in(
+    database: TestDatabase,
+) -> None:
+    """`PLD-S06`, `PLD-R05`: `PLAID_ENV=sandbox` puts the sandbox host in the policy alone."""
+    for plaid_env in ("production", "sandbox"):
+        app = api.app_on(database, PLAID_ENV=plaid_env)
+        async with api.client(app) as browser:
+            the_four(await api.open_setup(browser), where=plaid_env, plaid_env=plaid_env)
+            nothing = await browser.get("/nothing-here")
+            policy = directives(nothing.headers["content-security-policy"])
+        assert policy["connect-src"] == ["'self'", PLAID_HOSTS[plaid_env]]
+        assert policy["frame-src"] == [PLAID_FRAME]
