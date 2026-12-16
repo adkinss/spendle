@@ -1,15 +1,16 @@
 """The services a connection can be made with (`SYN-R53`), and how many of each a household holds.
 
 A connection records the service it was made with. The list is fixed — this version holds
-`SIMPLEFIN`, `PAYPAL` and `VENMO` — and a later specification adds one, which is why the list is
-here rather than in the migration, in a response's facts or in a screen: the word a refusal names a
-service with (`SYN-R06`), the number of that service's connections a household may hold, the word
-its file's act carries (`SYN-R54`) and the check the row's own column carries are one vocabulary
-rather than four that can drift apart.
+`SIMPLEFIN`, `PAYPAL`, `VENMO` and `PLAID` — and a later specification adds one, which is why the
+list is here rather than in the migration, in a response's facts or in a screen: the word a refusal
+names a service with (`SYN-R06`), the number of that service's connections a household may hold,
+the word its file's act carries (`SYN-R54`) and the check the row's own column carries are one
+vocabulary rather than four that can drift apart.
 
 **The number belongs to the service rather than to the household**, which is what the restated
 `SYN-R06` changed: with more than one service, one service's connections would otherwise fill the
-room of another's. Every service's number is five, so no household gains or loses room here.
+room of another's. Three services' number is five and Plaid's is ten (`PLD-R04`), so no household
+gains or loses room in the three it already had.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ class Service(StrEnum):
     SIMPLEFIN = "SIMPLEFIN"
     PAYPAL = "PAYPAL"
     VENMO = "VENMO"
+    PLAID = "PLAID"
 
 
 #: `SYN-R53`, `SYN-R06`: the services this version knows, each with the number of its live
@@ -30,7 +32,13 @@ class Service(StrEnum):
 #: specification adds arrives with its own number and there is no second list to keep in step. The
 #: number is counted over a service's connections of *both* ways (`PPL-R01`), which is why the way
 #: is not part of the count (`SYN-R58`).
-LIMITS: dict[Service, int] = {Service.SIMPLEFIN: 5, Service.PAYPAL: 5, Service.VENMO: 5}
+LIMITS: dict[Service, int] = {
+    Service.SIMPLEFIN: 5,
+    Service.PAYPAL: 5,
+    Service.VENMO: 5,
+    # `PLD-R04`: ten, which is the number of Items Plaid's Trial plan allows a team (D73).
+    Service.PLAID: 10,
+}
 
 #: `SYN-R53`, `SYN-R06`, `SYN-R55`: the word a service is named with, which is what a refusal and a
 #: tile say rather than the code a client branches on.
@@ -38,6 +46,7 @@ WORDS: dict[Service, str] = {
     Service.SIMPLEFIN: "SimpleFIN",
     Service.PAYPAL: "PayPal",
     Service.VENMO: "Venmo",
+    Service.PLAID: "Plaid",
 }
 
 #: `SYN-R54`: the word a connection by file's third act carries, which is the word **its own

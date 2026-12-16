@@ -322,11 +322,13 @@ from spendle.sync.adapters.database import create_database as create_sync_databa
 from spendle.sync.adapters.forecast import LastSyncForTheForecast
 from spendle.sync.adapters.insights import LastSyncForTheInsights
 from spendle.sync.adapters.paypal import PayPalProvider
+from spendle.sync.adapters.plaid import PlaidProvider
 from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.adapters.statement_file import StatementFiles as TheStatementFiles
 from spendle.sync.api.connections import connections_router
 from spendle.sync.api.importing import imports_router as paypal_imports_router
+from spendle.sync.api.plaid import plaid_router
 from spendle.sync.api.reported import reported_accounts_router
 from spendle.sync.application.claim import ClaimConnection
 from spendle.sync.application.connections import (
@@ -349,6 +351,7 @@ from spendle.sync.application.paypal import (
     AddPayPalFileConnection,
     ReplacePayPalCredential,
 )
+from spendle.sync.application.plaid import AskForALinkToken, EnterPlaidKeys, ReadPlaidKeys
 from spendle.sync.application.retrying import Sleeper, wait_for
 from spendle.sync.application.synced import ReadTheLastSuccessfulSync
 from spendle.sync.application.syncing import SynchroniseConnection
@@ -539,9 +542,12 @@ def build(
     # `PLD-R03`: the one address Plaid is called at, judged by the same kind of rule. A
     # `PLAID_ENV` that is neither `production` nor `sandbox` stops the start naming the setting,
     # unless the test-only exception of `specs/016-plaid.md` section 4 is on, which is off in
-    # every deployment. Only the judgement is made here: the first use case that calls Plaid
-    # (slice 27.3) is handed the client.
-    plaid_base(settings.plaid_env, allow_local=settings.plaid_allow_local_addresses)
+    # every deployment. The one client is handed to every act that calls Plaid, so the address
+    # they call is the setting's alone.
+    plaid = PlaidProvider(
+        base=plaid_base(settings.plaid_env, allow_local=settings.plaid_allow_local_addresses),
+        allow_local_addresses=settings.plaid_allow_local_addresses,
+    )
     # The insights area's own transaction (`007`, 7.4g1). Four answers come in from other areas —
     # the categories area's record of the name setup gave the fees category (`CAT-R37`, `INS-R20`),
     # the accounts and bills areas' answers about which of a finding's rows this member may read
@@ -921,6 +927,15 @@ def build(
                 # handed in beside the database and the clock, because a Venmo connection has no
                 # credential and no client to call with one.
                 add_venmo_connection=AddVenmoConnection(database=sync_database, clock=clock),
+            ),
+            # `PLD-R01`, `PLD-R04`, `PLD-R05`, `PLD-R21`: the household's Plaid keys and the first
+            # step of a connection. The one Plaid client above, so the address is the
+            # setting's alone.
+            plaid_router(
+                viewer_for=viewer_for,
+                enter_plaid_keys=EnterPlaidKeys(database=sync_database, plaid=plaid, clock=clock),
+                read_plaid_keys=ReadPlaidKeys(database=sync_database),
+                ask_for_a_link_token=AskForALinkToken(database=sync_database, plaid=plaid),
             ),
             # The accounts a connection's bank reported, and the three decisions an Owner makes
             # about them (`SYN-R14` to `SYN-R20`): the same sync database, because the mapping and

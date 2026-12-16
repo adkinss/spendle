@@ -10,6 +10,11 @@ deployment.
 
 from __future__ import annotations
 
+import json
+from dataclasses import dataclass
+from datetime import datetime
+
+from spendle.shared.domain.errors import CredentialUnreadable
 from spendle.sync.domain.errors import PlaidEnvNotAllowed
 
 #: `PLD-R03`: Plaid's production host, which is what the setting means when it is not set at all.
@@ -44,3 +49,53 @@ def plaid_base(setting: str | None, *, allow_local: bool) -> str:
     if allow_local and setting and setting.startswith("https://"):
         return setting.rstrip("/")
     return base_address(setting)
+
+
+@dataclass(frozen=True)
+class PlaidKeys:
+    """`PLD-R01`, `PLD-R02`: the household's client ID and secret, together a secret.
+
+    Both are kept out of `repr`, so a keys object that reaches a log line or a trace says nothing
+    (`SYN-R11`). The stored form is the JSON `as_text` writes, encrypted by the repository's own
+    cipher (`SYN-R09`), and `from_text` is the one place a stored value is read back as keys. It
+    lives in the domain because the application holds and passes it, and only the client of
+    `adapters.plaid` sends it.
+    """
+
+    client_id: str = ""
+    secret: str = ""
+
+    def __repr__(self) -> str:
+        return "PlaidKeys(...)"
+
+    def as_text(self) -> str:
+        """`PLD-R02`: the keys as the one encrypted column holds them."""
+        return json.dumps({"client_id": self.client_id, "secret": self.secret})
+
+    @classmethod
+    def from_text(cls, text: str) -> PlaidKeys:
+        """`PLD-R02`, `SYN-R43`: stored keys read back, or the refusal to read them."""
+        try:
+            held = json.loads(text)
+            return cls(client_id=str(held["client_id"]), secret=str(held["secret"]))
+        except (ValueError, TypeError, KeyError) as failure:
+            raise CredentialUnreadable(
+                "The stored Plaid keys are not a client ID and secret."
+            ) from failure
+
+    def ending(self) -> str:
+        """`PLD-R21`: the last four characters of the client ID, which is all a page may be told."""
+        return self.client_id[-ENDING_LENGTH:]
+
+
+#: `PLD-R21`: how many characters of the client ID the Plaid page is told.
+ENDING_LENGTH = 4
+
+
+@dataclass(frozen=True)
+class HeldKeys:
+    """`PLD-R21`: the household's keys with the two facts the page is told about their check."""
+
+    keys: PlaidKeys
+    checked_at: datetime
+    checked_by_member_id: str

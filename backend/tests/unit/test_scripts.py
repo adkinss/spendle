@@ -452,6 +452,10 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM", "PPL"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 578 after the user's approval of 2026-12-15,
+    # `docs/amendments/016-plaid-keys-and-the-link-token-in-an-answer.md` (D73): `PLD-S25`,
+    # the keys' facts the Plaid page reads, with `PLD-R02` and `PLD-S03` restated and `PLD-R21`
+    # added. This is slice 27.3's amendment applied to the specs.
     # 577 after the user's approval of 2026-12-15,
     # `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md` (D73):
     # `specs/016-plaid.md` (code `PLD`, 24 scenarios, `PLD-S01` to `PLD-S24`), and `SYN-S59` to
@@ -534,7 +538,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 577, f"the specs define 577 scenarios; the checker counted {total}"
+    assert total == 578, f"the specs define 578 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 59 after the user's approval of 2026-12-12,
@@ -724,8 +728,9 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # `VNM-S16` added by the review of the same day, the state sentence of a connection by file.
         # The phase 24 slices build it; the whole battery at 24.6 names every one.
         "VNM": 17,
-        # 24 on 2026-12-15, `specs/016-plaid.md` (D73): `PLD-S01` to `PLD-S24`.
-        "PLD": 24,
+        # 25 on 2026-12-15, `specs/016-plaid.md` (D73): `PLD-S01` to `PLD-S25`, the last one added
+        # by the amendment of slice 27.3. It was 24 when the spec was placed in slice 27.1.
+        "PLD": 25,
     }
     assert {spec.code: len(spec.scenarios) for spec in specs if spec.code in expected} == expected
 

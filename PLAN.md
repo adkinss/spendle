@@ -3470,8 +3470,8 @@ them. 27.9 runs `scripts/check.sh` with no flag.
   the *Deliberately not added* row changed, and the pins moved (`SYN` + 6, `PLD` 24, total 547 → 577).
   Done on 2026-12-15.** See the 27.1 note.
 - [x] **27.2 The Plaid fake and the client, RED first (`PLD-R03`, `PLD-S04`). Done on 2026-12-15.** See the 27.2 note.
-- [ ] **27.3 The household's keys and the `PLAID` service: the tile, the limit of 10, the settings
-  (`PLD-R01`, `R02`, `R04`; `PLD-S01` to `S03`, `S05`).**
+- [x] **27.3 The household's keys and the `PLAID` service: the tile, the limit of 10, the settings
+  (`PLD-R01`, `R02`, `R04`, `R21`; `PLD-S01` to `S03`, `S05`, `S25`). Done on 2026-12-15.** See the 27.3 note.
 - [ ] **27.4 Link: the link token, the exchange, the connection made, update mode (`PLD-R05` to `R08`;
   `PLD-S06` to `S10`).**
 - [ ] **27.5 The sync: the cursor, the pages, what is stored, the balances (`PLD-R09` to `R17`; `PLD-S11`
@@ -23823,3 +23823,57 @@ was weakened.
   case; 27.3 does. The judgement's return value is discarded on purpose for now.
 - `PLD-R02` (nothing secret in a log or a refusal) is only touched: `PlaidKeys.__repr__` says nothing and no
   refusal sentence holds a key, each tested; the database, log and audit half is `PLD-S03`, slice 27.3.
+
+
+### Phase 27, slice 27.3 — the household's keys and the `PLAID` service, 2026-12-15
+
+**A conflict found before any test was written, and an amendment approved for it.** `PLD-R02` forbade a
+link token in any API response, and `PLD-R05` needs one answer to carry it. The approved mock
+`add-plaid.html` also shows *Client ID ends in 4f7a*, which `PLD-R02` forbade. The user chose the amendment
+`docs/amendments/016-plaid-keys-and-the-link-token-in-an-answer.md` and approved it: `PLD-R02` and `PLD-S03`
+restated (the one answer of *Connect a bank* and *Reconnect with Plaid* carries the link token to the Owner who
+asked, and nowhere else), `PLD-R21` and `PLD-S25` added. The pins moved first: `test_scripts.py` 577 → 578 and
+`PLD` 24 → 25. RED: `s273-red-pin` → `exit=1`, `the specs define 578 scenarios; the checker counted 577`.
+GREEN after `specs/016-plaid.md` was edited: `s273-pin` → `exit=0`, `44 passed`.
+
+**RED, recorded before the source.** `backend/tests/integration/sync/test_plaid_keys.py` (9 tests) and
+`backend/tests/support/plaid.py`: `s273-red` → `finished ... exit=1`, `9 failed`, each `{"detail":"Not Found"}`
+or `assert 404 == 200`, because the routes did not exist. The right reason: a missing route, not a typo.
+
+**What was built.**
+- `Service.PLAID` with the limit `10` and the word *Plaid* (`sync/domain/services.py`); migration
+  `0032_plaid_service_and_keys` widens the service check to four words and creates `plaid_keys` (the household is
+  the primary key, so *one set* is the row's own rule; keys to `households` and `members` listed in
+  `FOREIGN_KEYS`).
+- `PlaidKeys` moved from the adapter to `sync/domain/plaid.py` (with `HeldKeys`), because the application
+  layer may not import an adapter. `as_text`, `from_text` and `ending()` live there.
+- `adapters/plaid_keys.py` (`SqlPlaidKeys`: one upsert, encrypted by the repository's cipher), the `Plaid` and
+  `PlaidKeysHeld` ports, `PlaidProvider.link_token`, the use cases `EnterPlaidKeys`, `ReadPlaidKeys` and
+  `AskForALinkToken` (`application/plaid.py`), `PlaidKeysRefused` and `PlaidKeysMissing`, and three routes
+  (`PUT` and `GET /api/plaid/keys`, `POST /api/plaid/link-token`), wired in `entrypoints/api.py` with the one
+  Plaid client of 27.2.
+
+**GREEN.** `scripts/check-slice.sh` on `test_plaid_keys.py`, `test_schema.py` (sync and identity),
+`test_layering.py` and `test_plaid_provider.py` → `s273-green3`: `exit=0`, ruff clean, `mypy --strict: no issues
+found in 763 source files`, `84 passed in 15.79s`. Wider: `s273-unit` (`tests/unit`, `tests/integration/sync`,
+`tests/integration/identity/test_schema.py`) → `finished name=s273-unit exit=0`, `1328 passed`. Earlier runs
+(`s273-green1`, `-green2`) failed on lint, one `mypy` import and nothing else; all mine.
+
+**Existing tests edited, all additions or a count that the approved change moves.** `test_scripts.py` (the two
+pins above); `test_schema.py` (sync) holds `PLAID` among the stored services, refuses `plaid` in lower case, and
+now expects 8 connections (was 7), plus a new test of `plaid_keys`; `TABLES` in that file and in
+`tests/integration/identity/test_schema.py` and `tests/support/identity.py` gained `plaid_keys`; the import of
+`PlaidKeys` in `test_plaid_provider.py` moved with the class. No assertion was weakened.
+
+**What this slice does not prove.**
+- **The link token carries no redirect URI**, because `PLAID_REDIRECT_URI` is slice 27.4's setting (`PLD-R06`,
+  `PLD-S07`). The 90 days, `US`, `transactions`, the household's id and `Spendle` are sent, and 27.4 adds the
+  test that reads them from the fake's record.
+- **Which `error_code`s mean "the keys are wrong" is my reading.** `INVALID_API_KEYS`, `INVALID_CLIENT_ID` and
+  `UNAUTHORIZED_ENVIRONMENT` become the keys' refusal; any other code crosses as `PlaidRefused`. The fake only
+  answers the first. The 27.9 manual check against a real Trial team confirms what Plaid answers.
+- **`PLD-S02`'s cursor half** waits for 27.5, which is when a cursor exists. This slice proves the state and the
+  sealed token of two connections do not change.
+- **`PLD-S03`'s run-record half** is read over an empty run table here; 27.5 and 27.6 add the failed and the
+  successful sync that fill it.
+- **The tile and the Plaid page** are 27.8. This slice is the server half only.

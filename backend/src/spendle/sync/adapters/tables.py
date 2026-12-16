@@ -156,6 +156,8 @@ FOREIGN_KEYS: tuple[tuple[str, str, str, str], ...] = (
     ("connection_accounts", "connection_id", "connections.id", "RESTRICT"),
     ("connection_accounts", "spendle_account_id", "accounts.id", "RESTRICT"),
     ("sync_runs", "connection_id", "connections.id", "RESTRICT"),
+    ("plaid_keys", "household_id", "households.id", "RESTRICT"),
+    ("plaid_keys", "checked_by_member_id", "members.id", "RESTRICT"),
 )
 
 connection_accounts = sa.Table(
@@ -247,4 +249,19 @@ sync_runs = sa.Table(
         unique=True,
         postgresql_where=sa.text("ended_at IS NULL"),
     ),
+)
+
+#: `PLD-R01`, `PLD-R02`, `PLD-R21`: the household's one set of Plaid keys. The household is the
+#: primary key, so "at most one set" is a fact of the row rather than of the code that remembered.
+#: The client ID and the secret are one encrypted value (`SYN-R09`), and the time of the check and
+#: the Owner who checked are what the Plaid page is told. The two keys to other areas' tables are
+#: the migration's, for the reason the docstring above gives.
+plaid_keys = sa.Table(
+    "plaid_keys",
+    metadata,
+    sa.Column("household_id", sa.Uuid(as_uuid=False), primary_key=True),
+    sa.Column("encrypted_keys", sa.Text, nullable=False),
+    sa.Column("checked_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("checked_by_member_id", sa.Uuid(as_uuid=False), nullable=False),
+    sa.CheckConstraint(not_blank("encrypted_keys"), name="stored_keys_are_not_blank"),
 )

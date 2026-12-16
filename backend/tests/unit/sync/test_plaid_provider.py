@@ -18,14 +18,14 @@ import pytest
 
 from spendle.entrypoints.api import build
 from spendle.operations.adapters.environment import read_settings
-from spendle.sync.adapters.plaid import PlaidKeys, PlaidProvider
+from spendle.sync.adapters.plaid import PlaidProvider
 from spendle.sync.domain.errors import (
     PlaidEnvNotAllowed,
     PlaidRefused,
     ProviderAnswerUnreadable,
     ProviderUnreachable,
 )
-from spendle.sync.domain.plaid import PRODUCTION_BASE, SANDBOX_BASE, base_address
+from spendle.sync.domain.plaid import PRODUCTION_BASE, SANDBOX_BASE, PlaidKeys, base_address
 from tests.support.environment import environment_with
 from tests.support.plaid_fake import CLIENT_ID, KEYS_PATH, SECRET, FakePlaid
 

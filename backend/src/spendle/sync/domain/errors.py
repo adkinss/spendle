@@ -835,3 +835,36 @@ class PlaidRefused(ProviderRefused):
     def __init__(self, status: int, *, error_code: str) -> None:
         super().__init__(status, sentence=f"Plaid refused the request: {error_code}.")
         self.error_code = error_code
+
+
+class PlaidKeysRefused(ValidationFailed):
+    """`PLD-R01`, `PLD-S01`: Plaid did not accept the client ID and secret, and nothing is stored.
+
+    The words are the approved page's own (`docs/mocks/phase-27-plaid/add-plaid.html`): *Plaid did
+    not accept this client ID and secret*, and the field is the one the refusal is drawn under.
+    A validation failure, because the remedy is to copy both values again into the same box. Both
+    values are the reason, so the sentence names neither (`PLD-R02`, `SYN-R11`).
+    """
+
+    code = "plaid_keys_refused"
+    field = "secret"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Plaid did not accept this client ID and secret. Spendle saved nothing."
+            " Check both values in your Plaid dashboard, then try again."
+        )
+
+
+class PlaidKeysMissing(Conflict):
+    """`PLD-R04`, `PLD-S05`: no connection is made while the household holds no keys.
+
+    A conflict rather than a validation failure: nothing is wrong with what the Owner sent, the
+    household is in a state that does not allow the act yet, and the way out is the page's own
+    first step. The words are the approved page's own (`add-plaid-no-keys.html`).
+    """
+
+    code = "plaid_keys_missing"
+
+    def __init__(self) -> None:
+        super().__init__("Enter the household keys first. Then you can connect a bank.")

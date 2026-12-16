@@ -52,6 +52,7 @@ TABLES: dict[str, sa.Table] = {
     "connections": tables.connections,
     "connection_accounts": tables.connection_accounts,
     "sync_runs": tables.sync_runs,
+    "plaid_keys": tables.plaid_keys,
 }
 TRUNCATE_ALL = sa.text(
     f"TRUNCATE TABLE {', '.join(sorted(TABLES))}, accounts, transactions, households, members"
@@ -339,6 +340,7 @@ async def test_SYN_R07_a_connection_holds_every_fact_the_rule_names(
     # words until slice 23.3 and held two services until slice 24.2, when the amendments of
     # 2026-12-13 restated `SYN-R53` to add each of them: what it says now is that `PAYPAL` and
     # `VENMO` store and that a word neither the list nor the case of a listed one holds is refused.
+    # Slice 27.3 added `PLAID` to the list (D73), the fourth service, so it stores too.
     async with committed(database) as connection:
         await add_connection(
             connection, household_id, member_id, name="Shop PayPal", service="PAYPAL"
@@ -346,13 +348,16 @@ async def test_SYN_R07_a_connection_holds_every_fact_the_rule_names(
         await add_connection(
             connection, household_id, member_id, name="Alex's Venmo", service="VENMO"
         )
-    for service in ("simplefin", "Paypal", "Venmo", ""):
+        await add_connection(
+            connection, household_id, member_id, name="First Platypus Bank", service="PLAID"
+        )
+    for service in ("simplefin", "Paypal", "Venmo", "plaid", ""):
         with pytest.raises(IntegrityError):
             async with committed(database) as connection:
                 await add_connection(
                     connection, household_id, member_id, name="Another", service=service
                 )
-    assert await count_of(database, "connections") == 7
+    assert await count_of(database, "connections") == 8
 
 
 @pytest.mark.anyio
@@ -514,3 +519,36 @@ async def test_the_sync_tables_carry_the_keys_the_migration_wrote(database: Test
     or a stray one fails here rather than in a route that trusted it.
     """
     assert await foreign_keys_of(database) == set(tables.FOREIGN_KEYS)
+
+
+@pytest.mark.anyio
+async def test_PLD_R01_a_household_holds_one_set_of_keys_and_never_a_blank_one(
+    database: TestDatabase,
+) -> None:
+    """`PLD-R01`, `PLD-R02`: the household is the row, so a second set is unstoreable.
+
+    The check on the encrypted column refuses a blank value, as the credential column's does
+    (`SYN-R09`), and the table holds exactly the four facts the rules name and no fifth.
+    """
+    household_id, member_id = await a_household_and_a_member(database)
+    values = {
+        "household_id": household_id,
+        "encrypted_keys": "v1.bm9uY2U=.c2VhbGVk",
+        "checked_at": NOW,
+        "checked_by_member_id": member_id,
+    }
+    async with committed(database) as connection:
+        await connection.execute(sa.insert(tables.plaid_keys).values(**values))
+    for broken in ({}, {"encrypted_keys": "v1.b3RoZXI=.c2VhbGVk"}, {"encrypted_keys": "  "}):
+        with pytest.raises(IntegrityError):
+            async with committed(database) as connection:
+                await connection.execute(
+                    sa.insert(tables.plaid_keys).values(**{**values, **broken})
+                )
+    assert await count_of(database, "plaid_keys") == 1
+    assert await columns_of(database, "plaid_keys") == {
+        "household_id",
+        "encrypted_keys",
+        "checked_at",
+        "checked_by_member_id",
+    }

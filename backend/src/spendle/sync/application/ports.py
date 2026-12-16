@@ -31,6 +31,7 @@ from spendle.sync.domain.activity import ActivityFile
 from spendle.sync.domain.connections import Connection
 from spendle.sync.domain.mapping import ReportedAccount
 from spendle.sync.domain.paypal import PayPalCredential
+from spendle.sync.domain.plaid import HeldKeys, PlaidKeys
 from spendle.sync.domain.reported import ReportedSet
 from spendle.sync.domain.runs import RunInProgress, SyncRun
 from spendle.sync.domain.services import Service
@@ -91,6 +92,51 @@ class PayPal(Protocol):
         Nothing is returned until every piece, every page and the balances have been read, which is
         the client's half of `PPL-R10`.
         """
+        ...
+
+
+@runtime_checkable
+class Plaid(Protocol):
+    """`PLD-R01`, `PLD-R06`: the Plaid service, as the application calls it.
+
+    A third provider port beside `BankProvider` and `PayPal`, for the reason the second one is its
+    own: Plaid's calls are not SimpleFIN's, the credential is the household's two keys rather than
+    a connection's own, and what crosses the port is the keys as the domain holds them and an
+    answer as the domain reads it, so no use case names a path or a header. Its one implementation
+    is `adapters.plaid.PlaidProvider`, and the composition root is the only thing that knows which
+    class that is.
+    """
+
+    async def check_keys(self, keys: PlaidKeys) -> None:
+        """`PLD-R01`: prove the keys with exactly one call.
+
+        Raises `PlaidRefused` when Plaid will not accept them, `ProviderUnreachable` when it does
+        not answer, and `ProviderAnswerUnreadable` when what it answered cannot be read. A caller
+        stores nothing in any of those cases.
+        """
+        ...
+
+    async def link_token(self, keys: PlaidKeys, *, household_id: str) -> str:
+        """`PLD-R05`, `PLD-R06`: one link token for the household, which Link is opened with."""
+        ...
+
+
+@runtime_checkable
+class PlaidKeysHeld(Protocol):
+    """`PLD-R01`, `PLD-R02`, `PLD-R21`: the household's one set of Plaid keys, as it is stored.
+
+    Nothing here returns a ciphertext, so a use case cannot write one down by accident
+    (`SYN-R11`); the keys come back as the domain's own value, decrypted by the repository's cipher.
+    """
+
+    async def find(self, household_id: str) -> HeldKeys | None:
+        """The household's keys and the facts about their check, or nothing when it holds none."""
+        ...
+
+    async def save(
+        self, household_id: str, *, keys: PlaidKeys, checked_at: datetime, checked_by: str
+    ) -> None:
+        """The household's keys, written or replaced in one statement. No connection is touched."""
         ...
 
 
@@ -680,6 +726,8 @@ class Repositories(Protocol):
     """Every repository one transaction hands over."""
 
     connections: Connections
+    #: `PLD-R01`: the household's one set of Plaid keys.
+    plaid_keys: PlaidKeysHeld
     reported: ReportedAccounts
     linked: LinkedAccounts
     synced: SyncedRows

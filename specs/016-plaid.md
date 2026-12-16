@@ -46,10 +46,13 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Five more are 
   and the refusal SHALL say in words that Plaid did not accept the client ID and secret. The household
   SHALL hold at most one set of keys. An Owner SHALL be able to replace them, checked the same way, and
   no connection SHALL change when they are replaced.
-- **PLD-R02** The keys and every access token SHALL be stored encrypted by the rule and the key of
-  `SYN-R09` and `SYN-R10`. No API response, log line, error message, exception trace, audit record or run
-  record SHALL contain the secret, an access token, a link token, a public token or the client ID
-  (`SYN-R11`, `SPD-R30`).
+- **PLD-R02** *(restated 2026-12-15)* The keys and every access token SHALL be stored encrypted by the
+  rule and the key of `SYN-R09` and `SYN-R10`. No API response, log line, error message, exception trace,
+  audit record or run record SHALL contain the secret, an access token, a public token or the whole client
+  ID (`SYN-R11`, `SPD-R30`). **One exception:** the one answer of *Connect a bank* and of *Reconnect with
+  Plaid* (`PLD-R05`, `PLD-R08`) SHALL carry the link token that it was asked for, to the `ACTIVE` Owner who
+  asked for it, and to nobody else. A link token SHALL NOT be stored, logged, audited or put in any other
+  answer.
 - **PLD-R03** Spendle SHALL call Plaid at exactly one base address, chosen by the setting `PLAID_ENV`,
   whose allowed values SHALL be `production` (the default, `https://production.plaid.com`) and `sandbox`
   (`https://sandbox.plaid.com`). Spendle SHALL refuse to start with any other value, naming the setting.
@@ -58,6 +61,10 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Five more are 
 - **PLD-R04** A Plaid connection SHALL NOT be made while the household holds no keys, and the Plaid page
   SHALL say that the keys are entered first. The household's number of Plaid connections SHALL be 10
   (`SYN-R06`).
+- **PLD-R21** *(added 2026-12-15)* The Plaid page SHALL show what Spendle holds about the household's keys,
+  and nothing more: whether keys are held, the last four characters of the client ID, when they were last
+  checked, and which Owner checked them. The secret and the rest of the client ID SHALL NOT be shown or
+  sent. A household that holds no keys SHALL be told so by the same answer.
 
 ### 3.2 Making a connection: Link
 
@@ -175,9 +182,11 @@ household's own Trial team is section 7 of `docs/research/plaid.md`, at the end 
   the act is refused by role.
 - **PLD-S02** *(R01)* GIVEN stored keys and two Plaid connections, WHEN an Owner replaces the keys with keys
   the fake accepts, THEN both connections keep their state, their token and their cursor.
-- **PLD-S03** *(R02)* GIVEN a connection whose sync failed and one whose sync succeeded, WHEN the database,
-  the log lines, every route's answers, the audit trail and the run records are read, THEN none holds the
-  secret, an access token, a link token, a public token or the client ID in plain text.
+- **PLD-S03** *(R02, restated 2026-12-15)* GIVEN a connection whose sync failed and one whose sync
+  succeeded, and a link token that was asked for, WHEN the database, the log lines, every route's answers,
+  the audit trail and the run records are read, THEN none holds the secret, an access token, a public token
+  or the whole client ID in plain text; and the link token is in no place except the one answer that
+  returned it.
 - **PLD-S04** *(R03)* GIVEN `PLAID_ENV` set to `development`, WHEN Spendle starts, THEN it refuses to start
   and names `PLAID_ENV`; and GIVEN the test-only setting off, WHEN a sync runs, THEN no request reaches
   the fake's loopback address.
@@ -252,5 +261,10 @@ household's own Trial team is section 7 of `docs/research/plaid.md`, at the end 
   pressed, THEN `/item/remove` reaches the fake once before the token is deleted; and GIVEN the fake fails
   `/item/remove`, THEN the connection is still disconnected, its token is gone, and the page says that the
   Item can still show in Plaid's Dashboard.
+- **PLD-S25** *(R21, added 2026-12-15)* GIVEN an Owner who entered keys that the fake accepts, WHEN the
+  Plaid page reads the keys' facts, THEN it is told that keys are held, the last four characters of the
+  client ID, the time of the check and the name of the Owner who checked; and the answer holds neither the
+  secret nor the whole client ID. GIVEN a household with no keys, THEN the answer says that none are held
+  and holds nothing else. GIVEN a `MEMBER` or a `VIEWER`, THEN the read is refused by role.
 
 

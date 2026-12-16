@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -27,32 +26,23 @@ from spendle.sync.domain.errors import (
     ProviderAnswerUnreadable,
     ProviderUnreachable,
 )
-from spendle.sync.domain.plaid import HOSTS
+from spendle.sync.domain.plaid import HOSTS, PlaidKeys
 
 #: `PLD-R01`: the call the keys are checked with. It lists one institution, which every pair of keys
 #: may do, so a refusal here is a refusal of the keys and of nothing else.
 KEYS_PATH = "/institutions/get"
+#: `PLD-R05`, `PLD-R06`: the call a link token is made with, and what the token asks Link for.
+LINK_CALL_PATH = "/link/token/create"
+CLIENT_NAME = "Spendle"
+COUNTRY = "US"
+PRODUCT = "transactions"
+HISTORY_DAYS = 90
 #: The deadline of one call, and Plaid's own server-error boundary (`SYN-R42`).
 DEFAULT_TIMEOUT_SECONDS = 10.0
 SERVER_ERROR = 500
 #: `SYN-R51`: what a call that failed at the transport says when the failure carried no words.
 DEADLINE_FAILURE = "the call did not finish inside the deadline"
 CONNECTION_FAILURE = "a connection to Plaid could not be made"
-
-
-@dataclass(frozen=True)
-class PlaidKeys:
-    """`PLD-R01`, `PLD-R02`: the household's client ID and secret, together a secret.
-
-    Both are kept out of `repr`, so a keys object that reaches a log line or a trace says nothing
-    (`SYN-R11`).
-    """
-
-    client_id: str = ""
-    secret: str = ""
-
-    def __repr__(self) -> str:
-        return "PlaidKeys(...)"
 
 
 class PlaidProvider:
@@ -77,6 +67,32 @@ class PlaidProvider:
         three store nothing, because nothing is written until this returns.
         """
         await self._post(KEYS_PATH, keys, {"count": 1, "offset": 0, "country_codes": ["US"]})
+
+    async def link_token(self, keys: PlaidKeys, *, household_id: str) -> str:
+        """`PLD-R05`, `PLD-R06`: one link token, asking for what Spendle reads and nothing more.
+
+        The product is `transactions`, the history 90 days (which is `SYN-R23`'s first window), the
+        country `US`, the user is the household's own id, and the client name is `Spendle`. No
+        redirect URI is sent: `PLAID_REDIRECT_URI` is slice 27.4's setting, and a desktop browser
+        needs none (`docs/research/plaid.md` section 5). The token is returned and kept nowhere
+        (`PLD-R02`).
+        """
+        answer = await self._post(
+            LINK_CALL_PATH,
+            keys,
+            {
+                "client_name": CLIENT_NAME,
+                "language": "en",
+                "country_codes": [COUNTRY],
+                "user": {"client_user_id": household_id},
+                "products": [PRODUCT],
+                "transactions": {"days_requested": HISTORY_DAYS},
+            },
+        )
+        token = answer.get("link_token")
+        if not isinstance(token, str) or not token:
+            raise ProviderAnswerUnreadable("the answer holds no link token")
+        return token
 
     def _refuse_a_base_the_rule_does_not_allow(self) -> None:
         """`PLD-R03`: with the test-only setting off, only Plaid's two hosts may be called.
