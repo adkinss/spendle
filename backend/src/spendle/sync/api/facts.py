@@ -146,6 +146,7 @@ class TwinFacts(BaseModel):
     connection_name: str
     owner_member_id: str
     owner_name: str
+    reported_account_id: str
 
 
 class ExistingAccountFacts(BaseModel):
@@ -530,6 +531,7 @@ def reported_account_facts(view: ReportedAccountView) -> ReportedAccountFacts:
                 connection_name=view.twin.connection_name,
                 owner_member_id=view.twin.owner_member_id,
                 owner_name=view.twin.owner_name,
+                reported_account_id=view.twin.reported_account_id,
             )
         ),
         switch_over_date=(

@@ -391,6 +391,8 @@ async def test_SYN_S63_a_plaid_twin_is_named_and_never_refused(
             seen = await sync.read_reported_accounts(alex, second_id, token=alex_token)
             row = next(one for one in seen.json()["accounts"] if one["id"] == second_reported)
             assert row["twin"]["connection_id"] == first_id
+            # `SYN-R61`: *Move the feed to it* is the twin's own Move feed, so its id is named.
+            assert row["twin"]["reported_account_id"] == first_reported
             assert row["twin"]["owner_name"] == "Sam"
             assert row["duplicate_of_connection_id"] is None, "a twin is not a refused duplicate"
 

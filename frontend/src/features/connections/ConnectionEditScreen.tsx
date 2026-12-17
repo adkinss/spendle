@@ -47,6 +47,7 @@ import {
 import { ApiError } from "../../lib/api/client";
 import {
   type ConnectionFacts,
+  type ItemRemoval,
   abandonConnection,
   claimConnection,
   disconnectConnection,
@@ -55,6 +56,8 @@ import {
   replacePayPalCredential,
   validateConnection,
 } from "../../lib/api/connections";
+import { askForUpdateLinkToken, reconnectWithPlaid } from "../../lib/api/plaid";
+import { openLink } from "../../lib/plaid/link";
 import { ConfirmDialog } from "../accounts/ConfirmDialog";
 import { useViewer, zoneOf } from "../identity/useViewer";
 import { StatePill } from "./ConnectionStateBlock";
@@ -97,6 +100,18 @@ function forgottenBy(connection: ConnectionFacts): {
         "Spendle stops the imports for this connection. The account and everything in it stays exactly as it is.",
       removes: "Spendle deletes the connection. No account is attached to it yet.",
       forgets: null,
+    };
+  }
+  if (connection.service === "PLAID") {
+    return {
+      // `PLD-R20`: Disconnect tells Plaid first, then deletes the access (the approved drawing's words).
+      disconnects:
+        "Spendle tells Plaid to remove this connection. Spendle deletes its access to your bank. The accounts and all their transactions stay.",
+      confirming:
+        "Spendle tells Plaid to remove this connection, and deletes its access to your bank. The accounts and all their transactions stay. You can connect the bank again later.",
+      removes:
+        "Spendle tells Plaid to remove this connection and deletes its access to your bank. No account is attached to it yet.",
+      forgets: "its access to your bank",
     };
   }
   if (connection.service === "PAYPAL") {
@@ -142,6 +157,10 @@ export function ConnectionEditScreen(): JSX.Element {
   const [disconnecting, setDisconnecting] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [removalRefusal, setRemovalRefusal] = useState<string | null>(null);
+  // `PLD-R20`: what became of a Plaid Item when a connection was removed, said once the act has landed.
+  const [itemRemoval, setItemRemoval] = useState<ItemRemoval | null>(null);
+  // `PLD-S09`: Link closed before the member finished, which changes nothing and says so.
+  const [linkClosed, setLinkClosed] = useState(false);
 
   const afterWriting = (): void => {
     void client.invalidateQueries();
@@ -184,9 +203,34 @@ export function ConnectionEditScreen(): JSX.Element {
     },
     onError: refused,
   });
+  const reconnect = useMutation({
+    // `PLD-R08`: the update link token first, then Link, and only a success is sent. Update mode sends
+    // no public token: the connection keeps its token, its cursor and its rows.
+    mutationFn: async () => {
+      const asked = await askForUpdateLinkToken(connectionId);
+      const result = await openLink(asked.link_token);
+      if (result.kind === "closed") {
+        return null;
+      }
+      return await reconnectWithPlaid(connectionId);
+    },
+    onMutate: () => {
+      setLinkClosed(false);
+      setRefusal(null);
+    },
+    onSuccess: (made) => {
+      if (made === null) {
+        setLinkClosed(true);
+        return;
+      }
+      afterWriting();
+    },
+    onError: refused,
+  });
   const abandon = useMutation({
     mutationFn: () => abandonConnection(connectionId),
-    onSuccess: () => {
+    onSuccess: (removed) => {
+      setItemRemoval(removed === undefined ? null : removed.item_removal);
       // The staged credential is gone, so the confirmation has nothing left to ask about.
       setRemoving(false);
       setRemovalRefusal(null);
@@ -199,7 +243,8 @@ export function ConnectionEditScreen(): JSX.Element {
   });
   const disconnect = useMutation({
     mutationFn: () => disconnectConnection(connectionId),
-    onSuccess: () => {
+    onSuccess: (done) => {
+      setItemRemoval(done.item_removal);
       setDisconnecting(false);
       afterWriting();
     },
@@ -210,6 +255,7 @@ export function ConnectionEditScreen(): JSX.Element {
     claim.isPending ||
     validate.isPending ||
     credential.isPending ||
+    reconnect.isPending ||
     abandon.isPending ||
     disconnect.isPending;
 
@@ -320,7 +366,7 @@ export function ConnectionEditScreen(): JSX.Element {
           <span className="flex flex-wrap items-center gap-3">
             <h1 className="m-0 text-2xl font-semibold">{`Edit ${connection.name}`}</h1>
             {/* `SYN-R29`, `SYN-R31`: the state in its own words, never by colour alone. */}
-            <StatePill state={connection.state} />
+            <StatePill state={connection.state} service={connection.service} />
             {/* `SYN-R53`, `SYN-R58`: the service it was made with, in words beside its mark, and the
                 way it reads — which is what decides the acts below. */}
             <span className="inline-flex items-center gap-2 whitespace-nowrap">
@@ -338,6 +384,15 @@ export function ConnectionEditScreen(): JSX.Element {
           </span>
         </div>
       </div>
+
+      {/* `PLD-S24`, `PLD-R20`: Plaid did not answer the removal, so the Item can still show in Plaid's
+          dashboard. The connection is disconnected all the same. */}
+      {itemRemoval === "NOT_REMOVED" ? (
+        <Banner title="Plaid did not answer">
+          Spendle disconnected the connection and deleted its access. The connection can still show in
+          your Plaid dashboard. Remove it there if you want.
+        </Banner>
+      ) : null}
 
       {/* A refusal that named a field is shown under that field, and nowhere else (`IDN-S05`). */}
       {refusal === null || refusal.field !== null ? null : (
@@ -402,7 +457,28 @@ export function ConnectionEditScreen(): JSX.Element {
           file holds none at all, so each way draws its own panel (slice 23.8). A connection by file
           draws no panel at all: the approved Edit drawing goes from the accounts straight to
           Disconnect (`docs/mocks/phase-24-venmo/edit-venmo.html`). */}
-      {connection.way === "FILE" ? null : connection.service === "PAYPAL" ? (
+      {connection.way === "FILE" ? null : connection.service === "PLAID" ? (
+        <Section>
+          <h2 className="mt-0 mb-1 text-lg font-semibold">Plaid</h2>
+          <p className="m-0 text-sm text-text-muted">
+            Your bank can ask you to sign in again. Then Spendle cannot read this connection until you
+            do. Spendle keeps its accounts and its history.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button onClick={() => reconnect.mutate()} disabled={busy}>
+              Reconnect with Plaid
+            </Button>
+          </div>
+          {linkClosed ? (
+            <div className="mt-4">
+              <Banner title="Spendle changed nothing">
+                You closed Plaid's window before you finished. Select Reconnect with Plaid to try
+                again.
+              </Banner>
+            </div>
+          ) : null}
+        </Section>
+      ) : connection.service === "PAYPAL" ? (
         <Section>
           <h2 className="mt-0 mb-1 text-lg font-semibold">New client ID and secret</h2>
           <p className="m-0 text-sm text-text-muted">

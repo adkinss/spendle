@@ -556,4 +556,76 @@ describe("the connections screen", () => {
     expect(refused.getAttribute("aria-disabled")).toBe("true");
     expect(within(removed).getByText("never (file)")).toBeDefined();
   });
+
+  it("SYN-R55 SYN-R06 PLD-R04 draws Plaid's tile with its own number of 10 and opens Plaid's page", async () => {
+    const held = [
+      connection({
+        id: "c-20",
+        name: "First Platypus Bank",
+        service: "PLAID",
+        state: "ACTIVE",
+        stateText: "This connection has no problems.",
+        lastSuccessful: "2026-11-29T06:17:00+00:00",
+        lastAttempt: "2026-11-29T06:17:00+00:00",
+        outcome: "SUCCEEDED",
+      }),
+      connection({
+        id: "c-21",
+        name: "Harbor Credit Union",
+        service: "PLAID",
+        owner: ALEX.id,
+        state: "NEEDS_REATTACH",
+        stateText: "Your bank needs you to sign in again. Press Reconnect with Plaid on Edit.",
+        lastSuccessful: "2026-11-26T06:17:00+00:00",
+        lastAttempt: "2026-11-29T06:17:00+00:00",
+        outcome: "CREDENTIAL_REFUSED",
+      }),
+      connection({
+        id: "c-22",
+        name: "Old Metro Bank",
+        service: "PLAID",
+        state: "DISCONNECTED",
+        stateText: "Disconnected.",
+        lastSuccessful: "2026-10-03T06:17:00+00:00",
+        lastAttempt: "2026-10-03T06:17:00+00:00",
+        outcome: "SUCCEEDED",
+      }),
+    ];
+    theScreen({ "GET /connections": { body: { connections: [...ALL_FIVE, ...held] } } });
+    mountScreen(<ConnectionsScreen />);
+
+    await screen.findByText("First Platypus Bank");
+
+    // `SYN-R06` as restated: Plaid's number is 10, and the two live Plaid connections count, the
+    // disconnected one does not. The tile stands second, as the approved drawing has it.
+    const tile = screen.getByRole("link", { name: /Plaid/ });
+    expect(within(tile).getByText("Reads your bank and card accounts.")).toBeDefined();
+    expect(within(tile).getByText("2 of 10 in use")).toBeDefined();
+    expect(tile.getAttribute("href")).toBe("/settings/connections/new/plaid");
+    const tiles = screen.getAllByRole("link", { name: /in use|Reads|Syncs|Imports/ });
+    expect(tiles.map((one) => one.getAttribute("href"))).toEqual([
+      "/settings/connections/new/simplefin",
+      "/settings/connections/new/plaid",
+      "/settings/connections/new/paypal",
+      "/settings/connections/new/venmo",
+    ]);
+
+    // `SYN-R54`, `SYN-R58`: a Plaid row says Plaid and *by sync*, and offers Sync now.
+    const row = rowFor("First Platypus Bank");
+    expect(within(row).getByText("Plaid")).toBeDefined();
+    expect(within(row).getByText("by sync")).toBeDefined();
+    expect(within(row).getByLabelText("Sync now")).toBeDefined();
+
+    // `PLD-R19`: a Plaid connection that must sign in again says so in the words of the task, and
+    // SimpleFIN's row of the same state keeps its own words.
+    expect(within(rowFor("Harbor Credit Union")).getByText("Sign in again")).toBeDefined();
+    expect(within(rowFor("Summit Card Services")).getByText("Needs re-attach")).toBeDefined();
+
+    // `SYN-R13`: a removed Plaid connection's Sync now is drawn and not available.
+    const removed = rowFor("Old Metro Bank");
+    expect(within(removed).getByText("Disconnected")).toBeDefined();
+    expect(
+      within(removed).getByLabelText("Sync now. Reconnect it from Edit first.").getAttribute("aria-disabled"),
+    ).toBe("true");
+  });
 });

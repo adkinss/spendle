@@ -82,6 +82,8 @@ class Twin:
     connection_name: str
     owner_member_id: str
     owner_name: str
+    #: The twin's own reported account, which *Move the feed to it* names (`SYN-R61`).
+    reported_account_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -198,6 +200,7 @@ async def the_twins(
                 connection_name=holder.name,
                 owner_member_id=holder.created_by_member_id,
                 owner_name=await repositories.members.display_name_of(holder.created_by_member_id),
+                reported_account_id=other.id,
             )
             break
     return found

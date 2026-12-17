@@ -25,7 +25,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type JSX } from "react";
 import { useParams } from "react-router";
 
+
 import {
+  type ConnectionFacts,
   type ReportedAccountFacts,
   ignoreReportedAccount,
   mapReportedAccount,
@@ -54,6 +56,8 @@ import {
   visibilityWords,
 } from "../accounts/wording";
 import { useViewer, zoneOf } from "../identity/useViewer";
+import { MoveFeedDialog, type Target } from "./MoveFeedDialog";
+import { kindInASentence, lastTransactionWords, switchOverWords, whatAnAccountIs } from "./plaidWording";
 import { serviceAccountType, serviceSubject } from "./services";
 import { UNMAP_WORDS, momentOrNever, theServicesTypeReason } from "./wording";
 
@@ -63,6 +67,8 @@ type Mapping = {
   type: string;
   visibility: string;
   owner_member_id: string;
+  /** `SYN-R60`: the account that exists and takes the feed, or nothing for a new account. */
+  existing_account_id: string;
 };
 
 const A_MAPPING: Mapping = {
@@ -70,6 +76,7 @@ const A_MAPPING: Mapping = {
   type: "CHECKING",
   visibility: "SHARED",
   owner_member_id: "",
+  existing_account_id: "",
 };
 
 /** The refusal a screen shows, in the API's own words (`SPD-R27`, `IDN-R50`). */
@@ -96,6 +103,10 @@ function inSpendleWords(
   connections: { id: string; name: string }[],
   ownerName: (memberId: string) => string,
 ): string {
+  // `PLD-R12`: an account that Spendle cannot read is said so before anything else about it.
+  if (account.not_mappable_because != null) {
+    return "Cannot be added";
+  }
   if (account.duplicate_of_connection_id !== null) {
     const holder = connections.find((one) => one.id === account.duplicate_of_connection_id);
     return `Already synced from ${holder?.name ?? account.duplicate_of_connection_id.slice(0, 8)}`;
@@ -141,6 +152,16 @@ export function ReportedAccountsPanel(): JSX.Element {
   const members = useQuery({ queryKey: ["members"], queryFn: readMembers });
   const [mappingFor, setMappingFor] = useState<string | null>(null);
   const [held, setHeld] = useState<Mapping>(A_MAPPING);
+  // `SYN-R60`: which of the form's two choices is open, and `SYN-R19`: whether the member has chosen to add
+  // an account that has a twin as its own, which is what lets the form stand after the warning.
+  const [useExisting, setUseExisting] = useState(false);
+  const [ownAnyway, setOwnAnyway] = useState(false);
+  // `SYN-R61`: the feed being moved, which opens Move feed's two steps.
+  const [moving, setMoving] = useState<{
+    fromConnectionId: string;
+    fromReportedAccountId: string;
+    to: Target | null;
+  } | null>(null);
   // `SYN-R17`: a refusal belongs to the row it refuses — the mock sheet's decision 5 — so what a
   // refused act is remembered with is the row's own id, and the sentence is drawn there.
   const [refusedRow, setRefusedRow] = useState<{
@@ -158,20 +179,31 @@ export function ReportedAccountsPanel(): JSX.Element {
   };
   const afterWriting = (): void => {
     setMappingFor(null);
+    setUseExisting(false);
+    setOwnAnyway(false);
+    setMoving(null);
     setHeld(A_MAPPING);
     setRefusedRow(null);
     void client.invalidateQueries();
   };
   const map = useMutation({
     mutationFn: (each: { reportedAccountId: string; submission: Mapping }) =>
-      mapReportedAccount(connectionId, each.reportedAccountId, {
-        name: each.submission.name,
-        type: each.submission.type,
-        visibility: each.submission.visibility,
-        ...(each.submission.owner_member_id === ""
-          ? {}
-          : { owner_member_id: each.submission.owner_member_id }),
-      }),
+      mapReportedAccount(
+        connectionId,
+        each.reportedAccountId,
+        // `SYN-R60`: an account that exists keeps its own name, type, visibility and owner, so the
+        // mapping names it and nothing else.
+        each.submission.existing_account_id === ""
+          ? {
+              name: each.submission.name,
+              type: each.submission.type,
+              visibility: each.submission.visibility,
+              ...(each.submission.owner_member_id === ""
+                ? {}
+                : { owner_member_id: each.submission.owner_member_id }),
+            }
+          : { existing_account_id: each.submission.existing_account_id },
+      ),
     onSuccess: afterWriting,
     onError: (error, sent) => refused(sent.reportedAccountId, error),
   });
@@ -236,6 +268,14 @@ export function ReportedAccountsPanel(): JSX.Element {
     ),
   ];
 
+  // `SYN-R60`: the accounts a mapping may take, and the one the member chose, whose newest row decides
+  // what the switch-over sentence says. `SYN-R19`: the reported account the form is open for.
+  const existingAccounts = view?.existing_accounts ?? [];
+  const chosenExisting = existingAccounts.find((one) => one.id === held.existing_account_id);
+  const mapped = rows.find((one) => one.id === mappingFor);
+  const otherConnection = (id: string) =>
+    (connections.data?.connections ?? []).find((one) => one.id === id);
+
   function submitMapping(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     if (mappingFor !== null) {
@@ -288,6 +328,11 @@ export function ReportedAccountsPanel(): JSX.Element {
                   <tr key={one.id}>
                     <td className="border-b border-line p-2">
                       <span className="block font-semibold">{one.name}</span>
+                      {/* `PLD-R12`: what Plaid says the account is, which a member needs to tell two
+                          accounts of one bank apart. SimpleFIN reports neither, so nothing is drawn. */}
+                      {whatAnAccountIs(one) === null ? null : (
+                        <span className="block text-xs text-text-muted">{whatAnAccountIs(one)}</span>
+                      )}
                     </td>
                     <td className="border-b border-line p-2">{one.currency}</td>
                     {/* `SYN-R14`: the balance is the Spendle account's own, and a row that has no
@@ -302,13 +347,34 @@ export function ReportedAccountsPanel(): JSX.Element {
                     </td>
                     <td className="border-b border-line p-2">
                       {inSpendleWords(one, linkedFor(one), named, ownerName)}
+                      {/* `PLD-R12`: the server's own sentence about why Spendle cannot read it. */}
+                      {one.not_mappable_because == null ? null : (
+                        <span className="block text-xs text-text-muted">{one.not_mappable_because}</span>
+                      )}
                     </td>
                     <td className="border-b border-line p-2">
                       <span className="flex flex-wrap gap-2">
-                        {one.state === "MAPPED" ? (
-                          <Button variant="quiet" onClick={() => unmap.mutate(one.id)} disabled={busy}>
-                            {unmapWord}
-                          </Button>
+                        {one.not_mappable_because != null ? null : one.state === "MAPPED" ? (
+                          <>
+                            {/* `SYN-R57`, `SYN-R61`: every mapped account offers Move feed, which opens the
+                                choice and then the confirmation. It sends nothing itself. */}
+                            <Button
+                              variant="quiet"
+                              onClick={() => {
+                                setMoving({
+                                  fromConnectionId: connectionId,
+                                  fromReportedAccountId: one.id,
+                                  to: null,
+                                });
+                              }}
+                              disabled={busy || connection === undefined}
+                            >
+                              Move feed
+                            </Button>
+                            <Button variant="quiet" onClick={() => unmap.mutate(one.id)} disabled={busy}>
+                              {unmapWord}
+                            </Button>
+                          </>
                         ) : (
                           <>
                             <Button
@@ -324,6 +390,9 @@ export function ReportedAccountsPanel(): JSX.Element {
                                   name: one.name,
                                   ...(theServicesType === null ? {} : { type: theServicesType }),
                                 });
+                                setUseExisting(false);
+                                setOwnAnyway(false);
+                                setMoving(null);
                                 setMappingFor(one.id);
                               }}
                             >
@@ -363,11 +432,175 @@ export function ReportedAccountsPanel(): JSX.Element {
           </Note>
         </div>
       )}
-      {mappingFor === null ? null : (
+      {moving !== null && (otherConnection(moving.fromConnectionId) ?? connection) !== undefined ? (
+        <MoveFeedDialog
+          move={{
+            // The feed leaves the connection the move names: this one from a row, and the twin's from
+            // a warning (`SYN-S63`).
+            from: {
+              connection: otherConnection(moving.fromConnectionId) ?? (connection as ConnectionFacts),
+              reportedAccountId: moving.fromReportedAccountId,
+            },
+            accountName:
+              linked.find(
+                (account) =>
+                  account.id ===
+                  rows.find((one) => one.id === moving.fromReportedAccountId)?.spendle_account_id,
+              )?.name ?? "this account",
+            to: moving.to,
+          }}
+          connections={connections.data?.connections ?? []}
+          members={owners}
+          onCancel={() => setMoving(null)}
+          onMoved={() => setMoving(null)}
+        />
+      ) : null}
+      {mappingFor === null || moving !== null ? null : (
         <div className="rounded-md border border-line-strong bg-surface-high p-4">
           <h3 className="mt-0 mb-2 text-base font-semibold">
-            {`Add ${rows.find((one) => one.id === mappingFor)?.name ?? "this account"}`}
+            {`Add ${mapped?.name ?? "this account"}`}
           </h3>
+          {/* `SYN-R19`, `SYN-S63`: a twin is warned of, with three ways out, and never refused. The
+              form stands once the member chooses to add the account as its own. */}
+          {mapped?.twin != null && !ownAnyway ? (
+            <section
+              aria-labelledby="twin-title"
+              className="flex flex-col gap-3 rounded-md border border-alert p-4"
+            >
+              <h4 id="twin-title" className="m-0 text-sm font-semibold">
+                The same account at another connection
+              </h4>
+              <p className="m-0 text-sm font-semibold">
+                {`${mapped.twin.owner_name}'s Plaid connection reads an account like this one`}
+              </p>
+              <p className="m-0 text-sm">
+                {`${mapped.twin.owner_name}'s ${mapped.twin.connection_name} connection reads a ${kindInASentence(mapped)} account${
+                  mapped.mask === null ? "" : ` that ends in ${mapped.mask}`
+                }, at the same bank. It can be the same account. Spendle does not refuse a second connection. Choose what to do.`}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="quiet" onClick={() => setOwnAnyway(true)} disabled={busy}>
+                  Add it as its own account
+                </Button>
+                <Button
+                  variant="quiet"
+                  onClick={() => mappingFor !== null && ignore.mutate(mappingFor)}
+                  disabled={busy}
+                >
+                  Ignore it
+                </Button>
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    const other = otherConnection(mapped.twin?.connection_id ?? "");
+                    if (other !== undefined && connection !== undefined && mapped.twin !== null) {
+                      setMoving({
+                        fromConnectionId: other.id,
+                        fromReportedAccountId: mapped.twin.reported_account_id,
+                        to: { connection, account: mapped },
+                      });
+                    }
+                  }}
+                  disabled={busy}
+                >
+                  Move the feed to it
+                </Button>
+              </div>
+            </section>
+          ) : (
+            <>
+          <p className="m-0 mb-3 text-sm text-text-muted">Choose what Spendle does with this account.</p>
+          <fieldset className="mb-4 flex flex-col gap-2 border-0 p-0">
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="radio"
+                name="mapping-choice"
+                aria-label="Make a new account"
+                checked={!useExisting}
+                onChange={() => {
+                  setUseExisting(false);
+                  setHeld({ ...held, existing_account_id: "" });
+                }}
+              />
+              <span>
+                <span className="block font-semibold">Make a new account</span>
+                <span className="block text-xs text-text-muted">
+                  Spendle starts an empty account. The first sync adds the transactions that the bank has.
+                </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="radio"
+                name="mapping-choice"
+                aria-label="Use an account that Spendle already has"
+                checked={useExisting}
+                disabled={existingAccounts.length === 0}
+                onChange={() => setUseExisting(true)}
+              />
+              <span>
+                <span className="block font-semibold">Use an account that Spendle already has</span>
+                <span className="block text-xs text-text-muted">
+                  {existingAccounts.length === 0
+                    ? "No account is free. Every account already has a feed, or it is not active."
+                    : "Spendle keeps its transactions. Only an account that no connection reads is in the list."}
+                </span>
+              </span>
+            </label>
+          </fieldset>
+          {useExisting ? (
+            <div className="flex flex-col gap-3">
+              <Field label="Account" htmlFor="mapping-existing">
+                <select
+                  className={inputClass()}
+                  id="mapping-existing"
+                  value={held.existing_account_id}
+                  onChange={(event) => setHeld({ ...held, existing_account_id: event.target.value })}
+                >
+                  <option value="">Choose an account</option>
+                  {existingAccounts.map((one) => (
+                    <option key={one.id} value={one.id}>
+                      {`${one.name} · ${typeWords(one.type)} · ${lastTransactionWords(one.newest_posted_date)}`}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {chosenExisting === undefined
+                ? null
+                : switchOverWords(chosenExisting.newest_posted_date).map((words) => (
+                    <Note key={words}>{words}</Note>
+                  ))}
+              {refusedRow !== null && refusedRow.id === mappingFor && refusedRow.field === null ? (
+                <p className="m-0 text-sm text-alert" role="status">
+                  {refusedRow.message}
+                </p>
+              ) : null}
+              <div className="flex items-end gap-3">
+                <Button
+                  disabled={busy || held.existing_account_id === ""}
+                  onClick={() => {
+                    if (mappingFor !== null) {
+                      map.mutate({ reportedAccountId: mappingFor, submission: held });
+                    }
+                  }}
+                >
+                  Use this account
+                </Button>
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    if (mappingFor !== null) {
+                      ignore.mutate(mappingFor);
+                    }
+                  }}
+                  disabled={busy}
+                >
+                  Ignore
+                </Button>
+              </div>
+            </div>
+          ) : (
+          <>
           <Note>
             It becomes a Spendle account, and its balance and transactions arrive at the next sync.
           </Note>
@@ -481,6 +714,10 @@ export function ReportedAccountsPanel(): JSX.Element {
               </Button>
             </div>
           </form>
+          </>
+          )}
+            </>
+          )}
         </div>
       )}
     </div>

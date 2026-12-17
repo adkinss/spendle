@@ -75,6 +75,7 @@ import {
   runWords,
   syncHourWords,
   wayWords,
+  whatARunLeftAlone,
 } from "./wording";
 
 /** The list this page's breadcrumb leads back to (`SYN-R56`). */
@@ -284,7 +285,7 @@ export function ConnectionViewScreen(): JSX.Element {
           <span className="flex flex-wrap items-center gap-3">
             <h1 className="m-0 text-2xl font-semibold">{connection.name}</h1>
             {/* `SYN-R29`, `SYN-R31`: the state in its own words, never by colour alone. */}
-            <StatePill state={connection.state} />
+            <StatePill state={connection.state} service={connection.service} />
             {/* `SYN-R53`, `SYN-R58`: the service it was made with, in words beside its mark, and the
                 way it reads — which is why one row offers Sync now and another Import file. */}
             <span className="inline-flex items-center gap-2 whitespace-nowrap">
@@ -468,6 +469,8 @@ export function ConnectionViewScreen(): JSX.Element {
                           "Result",
                           "New",
                           "Skipped",
+                          // `SYN-R62`: the rows a feed's switch-over date kept out.
+                          "Before the switch",
                           "Rejected",
                           "Balances",
                           "What happened",
@@ -487,11 +490,14 @@ export function ConnectionViewScreen(): JSX.Element {
                           <td className="border-b border-line p-2">{runWords(one.outcome)}</td>
                           <td className="border-b border-line p-2">{one.added}</td>
                           <td className="border-b border-line p-2">{one.duplicates}</td>
+                          <td className="border-b border-line p-2">{one.before_the_switch}</td>
                           <td className="border-b border-line p-2">{one.rejected}</td>
                           <td className="border-b border-line p-2">{one.snapshots}</td>
                           {/* `SYN-R47`, `SYN-R49`: the source's own sentence, and never a description. */}
                           <td className="border-b border-line p-2">
-                            {one.error_text ?? (one.added === 0 ? "Nothing new." : "—")}
+                            {one.error_text ??
+                              whatARunLeftAlone(one) ??
+                              (one.added === 0 ? "Nothing new." : "—")}
                           </td>
                         </tr>
                       ))}

@@ -163,7 +163,18 @@ export const THE_REPORTED: ReportedAccountsFacts = {
     reported_at: "2026-12-08T11:00:00+00:00",
     no_longer_reported: false,
     duplicate_of_connection_id: null,
+    // `PLD-R12`, `SYN-R19`, `SYN-R62`: a SimpleFIN account carries none of Plaid's facts, no twin
+    // and no switch-over date.
+    institution: null,
+    mask: null,
+    kind: null,
+    subtype: null,
+    not_mappable_because: null,
+    twin: null,
+    switch_over_date: null,
+    switched_from_connection_id: null,
   })),
+  existing_accounts: [],
 };
 
 function aPage(rows: number, pages: number) {

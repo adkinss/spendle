@@ -797,4 +797,87 @@ describe("a Venmo connection's acts and facts", () => {
     expect(screen.getByText("Succeeded")).toBeDefined();
     expect(screen.getByText("Failed")).toBeDefined();
   });
+
+  it("SYN-R62 PLD-R16 draws the count kept out by the switch-over and says what Plaid changed or withdrew", async () => {
+    const platypus = {
+      ...NORTHFIELD,
+      id: "p-1",
+      name: "First Platypus Bank",
+      service: "PLAID",
+      state: "ACTIVE",
+      state_text: "This connection has no problems. Plaid sent the last update on 29 Nov 2026.",
+      last_attempt_outcome: "SUCCEEDED",
+    };
+    const run = (id: string, started: string, extra: Record<string, unknown>) => ({
+      id,
+      connection_id: "p-1",
+      started_at: started,
+      ended_at: started,
+      outcome: "SUCCEEDED",
+      added: 0,
+      updated: 0,
+      duplicates: 0,
+      rejected: 0,
+      snapshots: 2,
+      changed_at_bank: 0,
+      withdrawn_at_bank: 0,
+      before_the_switch: 0,
+      error_text: null,
+      ...extra,
+    });
+    theScreen({
+      "GET /connections": { body: { connections: [platypus] } },
+      "GET /connections/p-1/runs": {
+        body: {
+          connection_id: "p-1",
+          next_manual_sync_allowed_at: null,
+          runs: [
+            run("r-3", "2026-11-29T06:17:00+00:00", { added: 7, changed_at_bank: 1 }),
+            run("r-2", "2026-11-28T06:17:00+00:00", { added: 4, withdrawn_at_bank: 2 }),
+            run("r-1", "2026-11-12T14:03:00+00:00", { added: 27, before_the_switch: 31 }),
+          ],
+        },
+      },
+      "GET /connections/p-1/reported-accounts": {
+        body: { ...REPORTED, connection_id: "p-1", existing_accounts: [] },
+      },
+    });
+    atTheViewOf("/settings/connections/p-1");
+
+    await screen.findByRole("heading", { name: "Sync history" });
+    const table = screen.getByRole("table");
+    const headings = within(table)
+      .getAllByRole("columnheader")
+      .map((one) => one.textContent);
+    expect(headings).toEqual([
+      "Started",
+      "Result",
+      "New",
+      "Skipped",
+      "Before the switch",
+      "Rejected",
+      "Balances",
+      "What happened",
+    ]);
+    const rows = within(table).getAllByRole("row").slice(1);
+    // `SYN-R62`: the first sync left 31 rows out because the account held them already.
+    expect(within(rows[2] as HTMLElement).getAllByRole("cell")[4]?.textContent).toBe("31");
+    expect(within(rows[0] as HTMLElement).getAllByRole("cell")[4]?.textContent).toBe("0");
+    // `PLD-R16`: the sentences of the approved page (`docs/mocks/phase-27-plaid/view-plaid.html`).
+    expect(
+      within(rows[0] as HTMLElement).getByText(
+        "Plaid changed 1 transaction after Spendle stored it. Spendle kept the transaction as it was.",
+      ),
+    ).toBeDefined();
+    expect(
+      within(rows[1] as HTMLElement).getByText(
+        "Plaid withdrew 2 transactions after Spendle stored them. Spendle kept them.",
+      ),
+    ).toBeDefined();
+    expect(
+      within(rows[2] as HTMLElement).getByText(
+        "Spendle did not store 31 transactions, because the account held them before its feed moved to this connection.",
+      ),
+    ).toBeDefined();
+  });
 });

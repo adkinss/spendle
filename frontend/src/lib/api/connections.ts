@@ -35,13 +35,17 @@ export type AttemptOutcome =
   // `PPL-R18`: the one outcome PayPal's own reading of a status adds — a `403 NOT_AUTHORIZED` is
   // the app not being allowed to search transactions, which is neither a refused credential nor a
   // status Spendle cannot name.
-  | "NOT_AUTHORIZED";
+  | "NOT_AUTHORIZED"
+  // `PLD-R18`: the two outcomes Plaid's own reading of an answer adds. The household's keys are
+  // refused (every Plaid connection stops), and a bank has more history than Plaid will send.
+  | "PLAID_KEYS_REFUSED"
+  | "PLAID_HISTORY_TOO_LARGE";
 
 /** `SYN-R15`, `SYN-R16`: what an Owner has decided about a reported account. */
 export type MappingState = "UNMAPPED" | "MAPPED" | "IGNORED";
 
 /** `SYN-R53`: the services a connection may be made with, as the server names them. */
-export type ServiceCode = "SIMPLEFIN" | "PAYPAL" | "VENMO";
+export type ServiceCode = "SIMPLEFIN" | "PAYPAL" | "VENMO" | "PLAID";
 
 /**
  * `SYN-R58`: the way a connection reads, set when it is made and never changed afterwards.
@@ -73,6 +77,14 @@ export type ConnectionFacts = {
 export type ClaimFacts = { claim_address: string; connection: ConnectionFacts };
 export type MadeClaimFacts = { claim: ClaimFacts };
 export type MadeConnectionFacts = { connection: ConnectionFacts };
+
+/**
+ * `PLD-R20`: what became of a Plaid Item when a connection was disconnected or removed. `REMOVED`, or
+ * `NOT_REMOVED` when `/item/remove` failed and the Item can still show in Plaid's Dashboard. Nothing for
+ * every other service.
+ */
+export type ItemRemoval = "REMOVED" | "NOT_REMOVED";
+export type DisconnectedFacts = MadeConnectionFacts & { item_removal: ItemRemoval | null };
 export type ConnectionsFacts = { connections: ConnectionFacts[] };
 
 export type ReportedAccountCounts = {
@@ -96,6 +108,36 @@ export type ReportedAccountFacts = {
   no_longer_reported: boolean;
   /** `SYN-R19`: the other connection that already maps this source account, if there is one. */
   duplicate_of_connection_id: string | null;
+  /** `PLD-R12`: what Plaid tells of an account beyond its name, which `SYN-R19`'s twin rule reads. */
+  institution: string | null;
+  mask: string | null;
+  kind: string | null;
+  subtype: string | null;
+  /** `PLD-R12`: why the account cannot be added (an investment account), in the server's sentence. */
+  not_mappable_because: string | null;
+  /** `SYN-R19`: another live connection that feeds an account this one looks like. */
+  twin: TwinFacts | null;
+  /** `SYN-R62`: the newest posted date the account held when a mapping was made onto it. */
+  switch_over_date: string | null;
+  switched_from_connection_id: string | null;
+};
+
+/** `SYN-R19`, `SYN-S63`: the connection that already feeds an account a reported account looks like. */
+export type TwinFacts = {
+  connection_id: string;
+  connection_name: string;
+  owner_member_id: string;
+  owner_name: string;
+  /** The twin's own reported account, which *Move the feed to it* names (`SYN-R61`). */
+  reported_account_id: string;
+};
+
+/** `SYN-R60`: an account the mapping form offers beside *a new account*. */
+export type ExistingAccountFacts = {
+  id: string;
+  name: string;
+  type: string;
+  newest_posted_date: string | null;
 };
 
 export type ReportedAccountsFacts = {
@@ -104,6 +146,8 @@ export type ReportedAccountsFacts = {
   last_reported_at: string | null;
   counts: ReportedAccountCounts;
   accounts: ReportedAccountFacts[];
+  /** `SYN-R60`: the household's accounts that no live connection feeds and a mapping may take. */
+  existing_accounts: ExistingAccountFacts[];
 };
 
 export type MadeReportedAccountFacts = { reported_account: ReportedAccountFacts };
@@ -119,6 +163,11 @@ export type RunFacts = {
   duplicates: number;
   rejected: number;
   snapshots: number;
+  /** `PLD-R16`: rows Plaid changed or withdrew after Spendle stored them, which Spendle kept. */
+  changed_at_bank: number;
+  withdrawn_at_bank: number;
+  /** `SYN-R62`: rows left out because the account held them before its feed moved here. */
+  before_the_switch: number;
   error_text: string | null;
 };
 
@@ -165,10 +214,13 @@ export type VenmoNameSubmission = {
 };
 
 export type MappingSubmission = {
-  name: string;
-  type: string;
-  visibility: string;
+  /** A new account's name and type, or neither when `existing_account_id` names one (`SYN-R60`). */
+  name?: string;
+  type?: string;
+  /** Left out for an existing account, which keeps the visibility and the owner it has (`SYN-R60`). */
+  visibility?: string;
   owner_member_id?: string;
+  existing_account_id?: string;
 };
 
 /**
@@ -333,7 +385,11 @@ export const validateConnection = (
 ): Promise<MadeConnectionFacts> =>
   apiRequest(`connections/${id(connectionId)}/validate`, write("POST", undefined, token));
 
-export const abandonConnection = (connectionId: string, token?: string | null): Promise<void> =>
+/** A staged Plaid connection's removal answers with what became of its Item (`PLD-R20`); others with nothing. */
+export const abandonConnection = (
+  connectionId: string,
+  token?: string | null,
+): Promise<{ item_removal: ItemRemoval } | undefined> =>
   apiRequest(`connections/${id(connectionId)}/abandon`, write("POST", undefined, token));
 
 /** `SYN-R01`: the edit, which is a connection's name and nothing else. */
@@ -347,7 +403,7 @@ export const renameConnection = (
 export const disconnectConnection = (
   connectionId: string,
   token?: string | null,
-): Promise<MadeConnectionFacts> =>
+): Promise<DisconnectedFacts> =>
   apiRequest(`connections/${id(connectionId)}`, write("DELETE", undefined, token));
 
 /* The two reads a connection's own screens are drawn from: its runs (`SYN-R48`) and what its bank
@@ -386,6 +442,21 @@ export const ignoreReportedAccount = (
   apiRequest(
     `connections/${id(connectionId)}/reported-accounts/${id(reportedAccountId)}/ignore`,
     write("POST", undefined, token),
+  );
+
+/**
+ * `SYN-R61`: the feed of a mapped account moves to a reported account of another live connection, in
+ * one act after a confirmation that names both. The address is the **old** mapping's.
+ */
+export const moveFeed = (
+  connectionId: string,
+  reportedAccountId: string,
+  to: { to_connection_id: string; to_reported_account_id: string },
+  token?: string | null,
+): Promise<MadeReportedAccountFacts> =>
+  apiRequest(
+    `connections/${id(connectionId)}/reported-accounts/${id(reportedAccountId)}/move`,
+    write("POST", to, token),
   );
 
 export const unmapReportedAccount = (

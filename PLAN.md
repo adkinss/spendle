@@ -3480,7 +3480,9 @@ them. 27.9 runs `scripts/check.sh` with no flag.
   2026-12-16, server half.** See the 27.6 note.
 - [x] **27.7 One feed for one account: the index, the existing account, Move feed, the switch-over, the
   twin (`SYN-R19`, `SYN-R59` to `R62`; `SYN-S59` to `S64`). Done on 2026-12-16, server half.** See the 27.7 note.
-- [ ] **27.8 The pages: the Plaid page, Link, View and Edit, Move feed, the account's switch-over line.**
+- [x] **27.8 (a to c) The tile, the Plaid page, Link, View and Edit, Move feed, the twin warning. Done on 2026-12-16.** See the 27.8 note.
+- [ ] **27.8d The account page's feed line (`SYN-R62`'s last sentence). Waits for the user's approval of
+  `docs/amendments/016-plaid-the-account-names-its-feed.md`, which adds `GET /api/accounts/{id}/feed`.**
 - [ ] **27.9 The runbook's Plaid section, the manual check of `docs/research/plaid.md` section 7, and the
   whole battery (`scripts/check.sh`).**
 
@@ -24170,3 +24172,40 @@ name=full-27-7b exit=0`, `2161 passed`. The first wide run, `full-27-7`, had the
 - **The account page's switch-over line** and the Move feed dialog are 27.8's.
 - **A `403` for a Member or Viewer on `/move`** is the same Owner check as every other act here; no new test.
 - **Not run:** the frontend tests, the serial timing test, the Docker tests and `scripts/check.sh`.
+
+### Slice 27.8 note: the Plaid pages (2026-12-16), parts a to c
+
+**The mocks were approved in 27.0**, so no new mock was drawn. The user's answer of 2026-12-16 settled the one gap:
+the account page has no route that names its feed, so the line is slice 27.8d, behind a drafted amendment
+(`docs/amendments/016-plaid-the-account-names-its-feed.md`, **not approved, nothing applied to `specs/`**).
+
+**RED first, each recorded.** `red-27-8a` (tile, outcome words): `exit=1`, `2 failed | 11 passed`, for the missing
+tile and the raw code `PLAID_KEYS_REFUSED`. `red-27-8b` (`PlaidPage.test.tsx`): `exit=1`, `Failed to resolve import
+"./PlaidPage"`. `red-27-8c` (View history): `exit=1`, the heading list lacked *Before the switch*. `red-27-8d` (backend, the
+twin's id): `KeyError: 'reported_account_id'`. `red-27-8e` (`ConnectionEditPlaid.test.tsx`): `exit=1`, `14 failed | 1
+passed`, every failure a missing button, region or sentence. The one pass (*no warning for an account with no twin*)
+holds trivially before the feature exists; it guards against drawing the warning for everyone.
+
+**Built.** `lib/api/plaid.ts`, `lib/plaid/link.ts` (loads `cdn.plaid.com` only after a link token), `PlaidPage.tsx`,
+`MoveFeedDialog.tsx`, `plaidWording.ts`, the Plaid tile and *Sign in again* pill, Edit's Reconnect panel and
+Disconnect words, the `NOT_REMOVED` banner, the two-choice mapping form, the twin warning, *Before the switch* in
+the history and the run sentences. Server: `twin.reported_account_id`, so *Move the feed to it* can name the twin's
+own mapping.
+
+**Green.** `edit-27-8d`: `10 passed (10)` files, `128 passed` tests in `features/connections`. `tsc-27-8g`:
+`exit=0`. `vitest-27-8` (whole frontend): `exit=0`, `71 files`, `656 passed`. Backend slice gate
+`slice-27-8d`: `exit=0`, `19 passed`. The full backend run is `full-27-8`, read in the handoff.
+
+**Existing tests edited.** `src/test/guide.ts` gained the new reported-account facts (types only). No assertion changed.
+
+**Differences from the drawings, stated.**
+1. **Move feed's confirmation names no *Last transaction* date.** No read gives the date of a fed account's newest
+   row, and the server fixes the switch-over date when the act runs (`SYN-R62`). It says the rule instead.
+2. **No *read since* date on a mapped row** (`edit-plaid.html`). No stored date of the mapping exists.
+3. **View's *Accounts synced* line does not name the digits** (`view-plaid.html`).
+4. **The twin warning's second sentence says *a credit card account*, from Plaid's kind**, and the title names the
+   owner as the server returns it.
+
+**Not proved.** Plaid's own window (27.9, by hand); the router landing on Edit after Link success (the test holds the
+one POST and its body, not the navigation); the layout at 1440 and at the narrow width (no render was compared with
+the PNGs); the account page's line (27.8d).

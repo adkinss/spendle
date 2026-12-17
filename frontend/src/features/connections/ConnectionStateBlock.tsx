@@ -18,7 +18,7 @@
  */
 import type { JSX, ReactNode } from "react";
 
-import type { ConnectionFacts, ConnectionState } from "../../lib/api/connections";
+import type { ConnectionFacts, ConnectionState, ServiceCode } from "../../lib/api/connections";
 import { momentOrNever, stateWords } from "./wording";
 
 /** The pill's tone, which is a second signal rather than the only one (`SPD-R34`). */
@@ -38,10 +38,16 @@ function tone(state: ConnectionState): string {
  * It is exported because the table draws the same pill in a row (`SYN-R54`): one state has one word and
  * one tone, and a screen that drew its own pill would be the second place a state is named.
  */
-export function StatePill({ state }: { state: ConnectionState }): JSX.Element {
+export function StatePill({
+  state,
+  service,
+}: {
+  state: ConnectionState;
+  service?: ServiceCode;
+}): JSX.Element {
   return (
     <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone(state)}`}>
-      {stateWords(state)}
+      {stateWords(state, service)}
     </span>
   );
 }
@@ -58,7 +64,7 @@ export function ConnectionStateBlock({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <p className="m-0 flex flex-wrap items-center gap-3">
-        <StatePill state={connection.state} />
+        <StatePill state={connection.state} service={connection.service} />
       </p>
       <p className="m-0 text-sm">{connection.state_text}</p>
       <p className="m-0 text-xs text-text-muted">

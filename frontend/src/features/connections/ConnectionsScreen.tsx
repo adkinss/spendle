@@ -164,7 +164,7 @@ function ConnectionRow({
         {memberName(members, connection.created_by_member_id)}
       </td>
       <td className="border-b border-line p-2">
-        <StatePill state={connection.state} />
+        <StatePill state={connection.state} service={connection.service} />
       </td>
       <td className="border-b border-line p-2">
         {/* `SYN-R54`: a connection by file's last successful sync is the last import it took, so the

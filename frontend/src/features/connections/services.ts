@@ -156,7 +156,29 @@ export const VENMO: ServiceFacts = {
   mark: ImportGlyph,
 };
 
-export const SERVICES: ServiceFacts[] = [SIMPLEFIN, PAYPAL, VENMO];
+/**
+ * `SYN-R55`, `PLD-R04`: Plaid, a fourth service, read by sync with the household's own keys.
+ *
+ * Its tile says what SimpleFIN Bridge's says, on one line (the review of 2026-12-15), and counts against
+ * Plaid's own number of 10 (`SYN-R06` as restated). Plaid reports accounts of several kinds, so the
+ * member answers for each one's type, as for SimpleFIN. It takes no file.
+ */
+export const PLAID: ServiceFacts = {
+  code: "PLAID",
+  name: "Plaid",
+  words: "Plaid",
+  what: "Reads your bank and card accounts.",
+  limit: 10,
+  page: "/settings/connections/new/plaid",
+  // `PLD-R19`: Plaid's own sentences name Plaid where SimpleFIN's name the bank.
+  subject: "Plaid",
+  file: null,
+  accountType: null,
+  mark: BankGlyph,
+};
+
+/** The tiles stand in the approved drawing's order (`docs/mocks/phase-27-plaid/connections.html`). */
+export const SERVICES: ServiceFacts[] = [SIMPLEFIN, PLAID, PAYPAL, VENMO];
 
 /**
  * How many of a service's own connections the household holds, which is what its tile counts

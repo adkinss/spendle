@@ -11,7 +11,12 @@
  * again: the approved phase 3 mocks draw an instant day-first with a 24-hour time ("29 Nov 2026,
  * 06:14"), and an area that borrowed another's format would move when that one did.
  */
-import type { AttemptOutcome, ConnectionState, ConnectionWay } from "../../lib/api/connections";
+import type {
+  AttemptOutcome,
+  ConnectionState,
+  ConnectionWay,
+  ServiceCode,
+} from "../../lib/api/connections";
 
 /** `SYN-R29`: the five states, named as `failure-states.html` names them. */
 export const STATE_WORDS: Record<ConnectionState, string> = {
@@ -48,6 +53,9 @@ export const OUTCOME_WORDS: Record<AttemptOutcome, string> = {
   // `PPL-R18`: only a PayPal connection ever holds this one, so its word names PayPal rather than
   // the bank the other words do.
   NOT_AUTHORIZED: "refused — PayPal does not allow Transaction search",
+  // `PLD-R18`: the two outcomes only a Plaid connection ever holds, in words that name Plaid.
+  PLAID_KEYS_REFUSED: "refused — Plaid does not accept the household keys",
+  PLAID_HISTORY_TOO_LARGE: "Plaid cannot send this bank's history",
 };
 
 /** `SYN-R47`: the two words a finished run's outcome may be, and no third. */
@@ -73,12 +81,62 @@ export function willWords(row: { what: string; will_say: string | null }): strin
   return WHAT_WORDS[row.what] ?? row.will_say ?? row.what;
 }
 
+/** One count and its noun, in the singular for one: *1 transaction*, *2 transactions*. */
+function transactions(count: number): string {
+  return `${String(count)} ${count === 1 ? "transaction" : "transactions"}`;
+}
+
+/**
+ * `PLD-R16`, `SYN-R62`: what a run says about the rows it did not store as it would have, in the words of
+ * `docs/mocks/phase-27-plaid/view-plaid.html`, or nothing when it has no such rows.
+ *
+ * A row Plaid changed or withdrew after Spendle stored it is kept as it was, and a row dated on or before
+ * the switch-over is not stored at all. The counts are the server's and the sentences are the page's,
+ * because a count is a fact and the words around it are how a member reads it.
+ */
+export function whatARunLeftAlone(run: {
+  changed_at_bank?: number;
+  withdrawn_at_bank?: number;
+  before_the_switch?: number;
+}): string | null {
+  const changed = run.changed_at_bank ?? 0;
+  const withdrawn = run.withdrawn_at_bank ?? 0;
+  const before = run.before_the_switch ?? 0;
+  const sentences = [
+    changed === 0
+      ? null
+      : `Plaid changed ${transactions(changed)} after Spendle stored ${
+          changed === 1 ? "it" : "them"
+        }. Spendle kept the ${changed === 1 ? "transaction" : "transactions"} as ${
+          changed === 1 ? "it was" : "they were"
+        }.`,
+    withdrawn === 0
+      ? null
+      : `Plaid withdrew ${transactions(withdrawn)} after Spendle stored ${
+          withdrawn === 1 ? "it" : "them"
+        }. Spendle kept ${withdrawn === 1 ? "it" : "them"}.`,
+    before === 0
+      ? null
+      : `Spendle did not store ${transactions(before)}, because the account held ${
+          before === 1 ? "it" : "them"
+        } before its feed moved to this connection.`,
+  ].filter((one): one is string => one !== null);
+  return sentences.length === 0 ? null : sentences.join(" ");
+}
+
 /** The word a fact is said in, or the fact itself when this screen has no word for it (`SPD-R34`). */
 function word(words: Record<string, string>, value: string): string {
   return words[value] ?? value;
 }
 
-export const stateWords = (state: ConnectionState): string => word(STATE_WORDS, state);
+/**
+ * `PLD-R19`: the state's word, which is the task's own for a Plaid connection that must sign in again.
+ *
+ * The pill says *Sign in again* and not *Needs re-attach* because it names what the member does
+ * (`docs/mocks/phase-27-plaid/README.md`, decision 3). The other four states keep their words.
+ */
+export const stateWords = (state: ConnectionState, service?: ServiceCode): string =>
+  service === "PLAID" && state === "NEEDS_REATTACH" ? "Sign in again" : word(STATE_WORDS, state);
 export const wayWords = (way: ConnectionWay): string => word(WAY_WORDS, way);
 export const outcomeWords = (outcome: string | null): string =>
   outcome === null ? "no attempt yet" : word(OUTCOME_WORDS, outcome);
