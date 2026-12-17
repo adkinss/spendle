@@ -53,6 +53,7 @@ import { useState, type FormEvent, type JSX } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import {
+  type FeedConnectionFacts,
   type GrantFacts,
   type Origin,
   type TransactionFilters,
@@ -64,12 +65,14 @@ import {
   deleteAccount,
   grantAccess,
   readAccount,
+  readAccountFeed,
   readGrants,
   readTransactions,
   renameAccount,
   revokeAccess,
 } from "../../lib/api/accounts";
 import { ApiError } from "../../lib/api/client";
+import { serviceWords } from "../connections/services";
 import { readMembers } from "../../lib/api/identity";
 import { readTags } from "../../lib/api/tags";
 import {
@@ -203,6 +206,15 @@ export function AccountScreen(): JSX.Element {
     queryFn: () => readTransactions(filters),
     // The page a member is already reading stays while the next one is on its way.
     placeholderData: keepPreviousData,
+  });
+  // `SYN-R62`, `SYN-R63`: which connection feeds a linked account. A manual account has none to
+  // name, so it is not asked; and a read that fails draws no line, because the line is a help to
+  // the page and not a fact the page stands on.
+  const feed = useQuery({
+    queryKey: ["account-feed", accountId],
+    queryFn: () => readAccountFeed(accountId),
+    enabled: account.data?.account.linked === true,
+    retry: false,
   });
   const categories = useCategoryList();
   // `TAG-R06`: the tag set every member reads the same, and the one read behind the panel's Tag
@@ -414,6 +426,31 @@ export function AccountScreen(): JSX.Element {
       </div>
 
       {refused === null ? null : <Banner title={refused} tone="alert" />}
+
+      {feed.data?.feed == null ? null : (
+        <section
+          aria-labelledby="account-feed-title"
+          className="rounded-lg border border-line bg-surface p-6"
+        >
+          <h2 id="account-feed-title" className="mt-0 mb-4 text-lg font-semibold">
+            Where this account reads from
+          </h2>
+          <p className="m-0 text-base font-semibold">{feedConnectionWords(feed.data.feed)}</p>
+          {feed.data.feed.switched_from === null ? null : (
+            <Note>{`${feedConnectionWords(feed.data.feed.switched_from)} read it before.`}</Note>
+          )}
+          {feed.data.feed.switch_over_date === null ? null : (
+            <Note>{`Spendle stores no transaction dated on or before ${postedWords(
+              feed.data.feed.switch_over_date,
+            )} from ${serviceWords(feed.data.feed.service)}, because the account held those when it moved.`}</Note>
+          )}
+          {feed.data.feed.skipped_before_the_switch === 0 ? null : (
+            <Note>{`${feed.data.feed.skipped_before_the_switch} ${
+              feed.data.feed.skipped_before_the_switch === 1 ? "transaction" : "transactions"
+            } skipped by this connection`}</Note>
+          )}
+        </section>
+      )}
 
       <Section>
         <h2 className="mt-0 mb-4 text-lg font-semibold">Balance</h2>
@@ -851,6 +888,11 @@ export function AccountScreen(): JSX.Element {
 }
 
 /** A granted member's name, where the member list is readable, and their id where it is not. */
+/** `SYN-R63`: a connection as a member names it: its own name, and the service in brackets. */
+function feedConnectionWords(one: FeedConnectionFacts): string {
+  return `${one.connection_name} (${serviceWords(one.service)})`;
+}
+
 function memberWords(
   members: readonly { id: string; display_name: string; login_name: string }[],
   memberId: string,

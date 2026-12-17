@@ -452,6 +452,10 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     by_code = {spec.code for spec in specs}
     assert {"IDN", "ACC", "SYN", "CAT", "BIL", "FCT", "INS", "DSH", "OPS", "LLM", "PPL"} <= by_code
     total = sum(len(spec.scenarios) for spec in specs)
+    # 580 after the user's approval of 2026-12-16,
+    # `docs/amendments/016-plaid-the-account-names-its-feed.md` (D73): `SYN-S65`, the feed an
+    # account's page names, with `SYN-R63` added. This is slice 27.8d's amendment applied to the
+    # specs.
     # 579 after the user's approval of 2026-12-16,
     # `docs/amendments/002-accounts-transactions-a-row-the-bank-changed-or-withdrew.md` (D73):
     # `ACC-S85`, the bank's mark on a stored row, with `ACC-R18` restated and `ACC-R80` added.
@@ -541,7 +545,7 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
     # 2026-12-08: `NAV` (13, `specs/011-accounts-destination.md`, D50) and `GST`
     # (12, `specs/012-getting-started.md`, approved with it). The number is the
     # whole tree's, so a scenario lost from any spec is caught here.
-    assert total == 579, f"the specs define 579 scenarios; the checker counted {total}"
+    assert total == 580, f"the specs define 580 scenarios; the checker counted {total}"
     # Each child spec's count is fixed here, so a lost scenario is caught the day it is lost.
     expected = {
         # 59 after the user's approval of 2026-12-12,
@@ -609,8 +613,9 @@ def test_check_scenarios_reads_every_spec_and_counts_its_scenarios() -> None:
         # rule refuses, and `SYN-S49` the sentence that names the kind of failure.
         # 64 after the user's approval of 2026-12-15,
         # `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md` (D73): `SYN-S59`
-        # to `SYN-S64`, six scenarios, and `SYN-R59` to `SYN-R62` added.
-        "SYN": 64,
+        # to `SYN-S64`, six scenarios, and `SYN-R59` to `SYN-R62` added; `SYN-S65` and `SYN-R63`
+        # on 2026-12-16 (D73), slice 27.8d.
+        "SYN": 65,
         # 42 after the user's approval of 2026-12-12,
         # `docs/amendments/002-accounts-transactions-paid-through-and-wallet.md` (D67): `CAT-S42`,
         # a category's monthly spending with a purchase and its funding linked as paid through.

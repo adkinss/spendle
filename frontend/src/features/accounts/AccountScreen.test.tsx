@@ -572,6 +572,85 @@ describe("one account", () => {
     expect(screen.getByRole("heading", { name: "Rewards Card" })).toBeDefined();
   });
 
+  it("SYN-S65 names the connection that feeds a moved account, the one before it, the date and the count", async () => {
+    theScreen({
+      "GET /accounts/a-1/feed": {
+        body: {
+          feed: {
+            connection_id: "p-1",
+            connection_name: "First Platypus Bank",
+            service: "PLAID",
+            switch_over_date: "2026-11-30",
+            switched_from: {
+              connection_id: "s-1",
+              connection_name: "Northfield Bank",
+              service: "SIMPLEFIN",
+            },
+            skipped_before_the_switch: 31,
+          },
+        },
+      },
+    });
+    atTheAccount();
+
+    const region = await screen.findByRole("region", { name: "Where this account reads from" });
+    expect(within(region).getByText("First Platypus Bank (Plaid)")).toBeDefined();
+    expect(within(region).getByText(/Northfield Bank \(SimpleFIN\) read it before\./)).toBeDefined();
+    expect(
+      within(region).getByText(
+        /Spendle stores no transaction dated on or before 30 Nov 2026 from Plaid, because the account held those when it moved\./,
+      ),
+    ).toBeDefined();
+    expect(within(region).getByText("31 transactions skipped by this connection")).toBeDefined();
+    // `SYN-R62`: the drawing's *since 12 Nov* is not drawn, because no date of the mapping is stored.
+    expect(within(region).queryByText(/since/)).toBeNull();
+  });
+
+  it("SYN-R63 names an account's feed with no move behind it, and says no more than it knows", async () => {
+    theScreen({
+      "GET /accounts/a-1/feed": {
+        body: {
+          feed: {
+            connection_id: "s-1",
+            connection_name: "Northfield Bank",
+            service: "SIMPLEFIN",
+            switch_over_date: null,
+            switched_from: null,
+            skipped_before_the_switch: 0,
+          },
+        },
+      },
+    });
+    atTheAccount();
+
+    const region = await screen.findByRole("region", { name: "Where this account reads from" });
+    expect(within(region).getByText("Northfield Bank (SimpleFIN)")).toBeDefined();
+    expect(within(region).queryByText(/read it before/)).toBeNull();
+    expect(within(region).queryByText(/Spendle stores no transaction dated/)).toBeNull();
+    expect(within(region).queryByText(/skipped by this connection/)).toBeNull();
+  });
+
+  it("SYN-R63 draws no feed line for an account nothing feeds, or when the read fails", async () => {
+    theScreen({ "GET /accounts/a-1/feed": { body: { feed: null } } });
+    const { unmount } = atTheAccount();
+    await screen.findByText("-$1,242.55");
+    expect(screen.queryByRole("region", { name: "Where this account reads from" })).toBeNull();
+    unmount();
+
+    theScreen({ "GET /accounts/a-1/feed": { status: 500, body: { error: { code: "x", message: "x" } } } });
+    atTheAccount();
+    await screen.findByText("-$1,242.55");
+    expect(screen.queryByRole("region", { name: "Where this account reads from" })).toBeNull();
+  });
+
+  it("SYN-R63 does not ask for the feed of a manual account", async () => {
+    const api = theScreen({ "GET /accounts/a-1": { body: { account: { ...REWARDS, linked: false } } } });
+    atTheAccount();
+
+    await screen.findByText("-$1,242.55");
+    expect(callsTo(api.calls, "/accounts/a-1/feed").length).toBe(0);
+  });
+
   it("ACC-S66 draws no reported name for a manual account", async () => {
     theScreen({ "GET /accounts/a-1": { body: { account: { ...REWARDS, linked: false } } } });
     atTheAccount();

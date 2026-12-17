@@ -13,6 +13,7 @@
  * (`SPD-R01`: money is never a floating-point number), so a screen sends what the member typed and
  * the API parses it once, at the boundary.
  */
+import type { ServiceCode } from "./connections";
 import { apiRequest } from "./client";
 import { csrfHeaders } from "./csrf";
 
@@ -349,6 +350,24 @@ export const readAccounts = (status?: AccountStatus): Promise<{ accounts: Accoun
 
 export const readAccount = (accountId: string): Promise<{ account: AccountFacts }> =>
   apiRequest(`accounts/${accountId}`);
+
+/** `SYN-R63`: a connection as the account's page names it, by the name it had when it fed or read it. */
+export type FeedConnectionFacts = {
+  connection_id: string;
+  connection_name: string;
+  service: ServiceCode;
+};
+
+/** `SYN-R63`: what feeds one account, which holds no credential and no account number. */
+export type FeedFacts = FeedConnectionFacts & {
+  switch_over_date: string | null;
+  switched_from: FeedConnectionFacts | null;
+  skipped_before_the_switch: number;
+};
+
+/** `SYN-R63`: the feed of an account a member may read, or `null` when nothing feeds it. */
+export const readAccountFeed = (accountId: string): Promise<{ feed: FeedFacts | null }> =>
+  apiRequest(`accounts/${accountId}/feed`);
 
 export const readAccountTransactions = (
   accountId: string,

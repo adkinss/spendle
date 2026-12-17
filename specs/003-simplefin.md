@@ -313,6 +313,16 @@ Terms keep the meanings given in `specs/000-vision.md` section 2. Three more are
   store a row dated on or before the switch-over date, SHALL count each such row as *before the switch* in
   the run's record (`SYN-R47`), and SHALL change nothing else. The account's page SHALL name the date and
   the connection that fed it before.
+- **SYN-R63** `GET /api/accounts/{account_id}/feed` SHALL answer, for any `ACTIVE` member who may read the
+  account (`ACC-R11`), what feeds it, so that `SYN-R62`'s page can name it. An account the member may not
+  read, and an account that does not exist, SHALL get the same `404`. The answer SHALL be `{"feed": null}`
+  for an account that no live connection feeds, and otherwise `{"feed": {...}}` holding exactly:
+  `connection_id`, `connection_name` and `service` of the connection that feeds it; `switch_over_date`, or
+  none for a mapping that has no date; `switched_from`, which is `{connection_id, connection_name, service}`
+  of the connection that fed it before, or none (a connection removed since SHALL still be named by the name
+  it had); and `skipped_before_the_switch`, the sum of `before_the_switch` over the runs of the feeding
+  connection. The answer SHALL hold no credential, no cursor, no Item id and no account number (`SYN-R11`).
+  *(Added on 2026-12-16 by `docs/amendments/016-plaid-the-account-names-its-feed.md`.)*
 
 ---
 
@@ -531,7 +541,7 @@ off. A check against the real SimpleFIN Bridge is a manual step at the end of th
   `docs/amendments/014-paypal-the-api-the-file-and-the-egress-rule.md`.)*
 
 
-### 5.11 One feed for one account, and moving a feed (`SYN-R59` to `SYN-R62`, added 2026-12-15)
+### 5.11 One feed for one account, and moving a feed (`SYN-R59` to `SYN-R63`, added 2026-12-15 and 2026-12-16)
 
 - **SYN-S59** *(R59)* GIVEN an account that a SimpleFIN connection feeds, WHEN a Plaid reported account is
   mapped onto it, THEN the mapping is refused naming the SimpleFIN connection and nothing changes; and WHEN
@@ -557,3 +567,10 @@ off. A check against the real SimpleFIN Bridge is a manual step at the end of th
 - **SYN-S64** *(R13, R60)* GIVEN a disconnected SimpleFIN connection whose account kept its history, WHEN a
   Plaid reported account's mapping form is read, THEN that account is offered as an existing account. *(Added
   on 2026-12-15 by `docs/amendments/016-plaid-a-fourth-service-and-one-feed-per-account.md`.)*
+- **SYN-S65** *(R62, R63)* GIVEN *Joint Checking* moved from a SimpleFIN connection to a Plaid connection
+  with a switch-over date of 2026-11-30 and a first sync that counted 31 rows *before the switch*, WHEN a
+  `MEMBER` who may read the account reads its feed, THEN the answer names the Plaid connection, the SimpleFIN
+  connection that read it before, the date and 31; and WHEN the account is private and the member may not
+  read it, THEN the answer is the `404` of an account that is not there; and GIVEN an account that nothing
+  feeds, THEN the answer is `{"feed": null}`. *(Added on 2026-12-16 by
+  `docs/amendments/016-plaid-the-account-names-its-feed.md`.)*

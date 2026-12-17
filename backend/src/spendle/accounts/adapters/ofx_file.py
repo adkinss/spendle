@@ -185,14 +185,24 @@ def _close_the_innermost(open_elements: list[_Open], *, roots: list[OfxElement],
 def _the_tags_of(text: str) -> list[_Tag]:
     """`ACC-R49` with `ACC-R52`: every element's tag, with the text each one holds."""
     spans = _the_tag_spans(text)
-    return [
-        _the_tag_of(
-            text,
-            span=span,
-            following_start=(spans[index + 1][0] if index + 1 < len(spans) else len(text)),
+    tags: list[_Tag] = []
+    # The line of each tag is counted from the one before it. Counting from the top of the file for
+    # every tag took time that grew with the square of the file, and a file at `ACC-R44`'s limit
+    # of 20,000 transactions took forty seconds to read.
+    line = 1
+    counted_to = 0
+    for index, span in enumerate(spans):
+        line += text.count("\n", counted_to, span[0])
+        counted_to = span[0]
+        tags.append(
+            _the_tag_of(
+                text,
+                span=span,
+                line=line,
+                following_start=(spans[index + 1][0] if index + 1 < len(spans) else len(text)),
+            )
         )
-        for index, span in enumerate(spans)
-    ]
+    return tags
 
 
 def _the_tag_spans(text: str) -> list[tuple[int, int]]:
@@ -235,7 +245,7 @@ def _the_end_of_a_tag(text: str, start: int) -> int:
     return end
 
 
-def _the_tag_of(text: str, *, span: tuple[int, int], following_start: int) -> _Tag:
+def _the_tag_of(text: str, *, span: tuple[int, int], line: int, following_start: int) -> _Tag:
     """`ACC-R49`: one tag as the file wrote it — its name, its text, and whether it closes.
 
     The text an element holds is everything between its tag and the next one, trimmed: for OFX 1.x
@@ -252,11 +262,11 @@ def _the_tag_of(text: str, *, span: tuple[int, int], following_start: int) -> _T
         body = body[:-1].strip()
     name = body.split(maxsplit=1)[0] if body else ""
     if not name:
-        raise OfxFileCannotBeRead(f"the tag at line {_the_line_at(text, start)} names no element")
+        raise OfxFileCannotBeRead(f"the tag at line {line} names no element")
     return _Tag(
         name=name,
         value="" if closing else _the_unescaped(text[end + 1 : following_start].strip()),
-        line=_the_line_at(text, start),
+        line=line,
         closing=closing,
         self_closing=self_closing,
     )

@@ -3481,8 +3481,9 @@ them. 27.9 runs `scripts/check.sh` with no flag.
 - [x] **27.7 One feed for one account: the index, the existing account, Move feed, the switch-over, the
   twin (`SYN-R19`, `SYN-R59` to `R62`; `SYN-S59` to `S64`). Done on 2026-12-16, server half.** See the 27.7 note.
 - [x] **27.8 (a to c) The tile, the Plaid page, Link, View and Edit, Move feed, the twin warning. Done on 2026-12-16.** See the 27.8 note.
-- [ ] **27.8d The account page's feed line (`SYN-R62`'s last sentence). Waits for the user's approval of
-  `docs/amendments/016-plaid-the-account-names-its-feed.md`, which adds `GET /api/accounts/{id}/feed`.**
+- [x] **27.8d The account page's feed line (`SYN-R62`'s last sentence), with `GET /api/accounts/{id}/feed`
+  (`SYN-R63`, `SYN-S65`). Done on 2026-12-17**, after the user approved
+  `docs/amendments/016-plaid-the-account-names-its-feed.md` on 2026-12-16. See the 27.8d note.
 - [ ] **27.9 The runbook's Plaid section, the manual check of `docs/research/plaid.md` section 7, and the
   whole battery (`scripts/check.sh`).**
 
@@ -24209,3 +24210,47 @@ own mapping.
 **Not proved.** Plaid's own window (27.9, by hand); the router landing on Edit after Link success (the test holds the
 one POST and its body, not the navigation); the layout at 1440 and at the narrow width (no render was compared with
 the PNGs); the account page's line (27.8d).
+
+### Slice 27.8d note: the account's feed line, and the OFX crash (2026-12-17)
+
+**The OFX crash, found first.** `full-27-8` had `1 failed, 2160 passed`: `worker 'gw3' crashed ... node down: Not
+properly terminated` in `test_ACC_R53_a_file_over_either_limit_is_refused_naming_it`. The file alone passed, so it
+was not a flake to ignore. `ofx-time` (the file alone, `--durations=5`) gave `39.89s call` for that one test against
+the suite's `timeout = 60` (`method = thread`, which ends the process): under load the test crossed the limit and the
+thread timeout killed the worker. **The cause was the code, not the test.** `_the_tags_of` in
+`accounts/adapters/ofx_file.py` called `_the_line_at` for every tag, and that counts newlines from the top of the file,
+so a file of 20,001 transactions took time that grew with the square of its size. The reader now counts the lines
+between one tag and the next. No test, limit or timeout was changed. `ofx-fix`: `21 passed in 5.04s`, and the same test
+now takes `1.08s`. The full run after it, `full-27-8d`: `exit=0`, `2165 passed in 64.46s` (the run before took 82.83s).
+
+**The spec edit** (the user's approval, 2026-12-16): `SYN-R63` and `SYN-S65` are in `specs/003-simplefin.md`; the
+amendment file says so. The pins moved with it, as the amendment said: the total 579 → 580 and `SYN` 64 → 65 in
+`backend/tests/unit/test_scripts.py`, each with its dated comment.
+
+**RED first.** `red-27-8f` (`test_account_feed.py`, four tests): `exit=1`, `4 failed`: `KeyError: 'feed'` twice, `assert 404
+== 200`, and the stranger's test answered `409 setup_required`, which was a mistake in the test itself (no household had
+been set up), corrected before any code and said here. `red-27-8g` (`AccountScreen.test.tsx`): `exit=1`, `2 failed | 19
+passed` for the missing region; the two tests that draw nothing pass before the feature exists and guard against
+drawing a line for an account nothing feeds, a read that fails, and a manual account.
+
+**Built.** Backend: `sync/application/feed.py` (`ReadTheFeedOfAnAccount`), `sync/api/feed.py` (the route),
+`SyncRuns.skipped_before_the_switch`, and the wiring in `entrypoints/api.py`. An account the member may not read, and an
+id nobody holds, are one `404 account_not_found` (`ACC-R11`). Frontend: `readAccountFeed` in `lib/api/accounts.ts`, and
+the section *Where this account reads from* in `AccountScreen.tsx`, asked only for a linked account, with `retry: false`.
+
+**Green.** `slice-27-8g` (backend slice gate): `exit=0`, `56 passed`, ruff, format and mypy clean. `green-27-8g`:
+`11 files`, `143 passed`. `tsc-27-8h`: `exit=0`. `slice-27-8h`: `exit=0`, `36 passed`. `vitest-27-8d` (whole frontend):
+`exit=0`, `71 files`, `660 passed`. `full-27-8d` (backend, `-m "not docker_stack"`, without
+`test_performance.py`): `exit=0`, `2165 passed`.
+
+**Differences from the drawing, stated.**
+1. **No *read ... since 12 Nov 2026* date.** No date of the mapping is stored (the amendment's item 3).
+2. **The count reads *31 transactions skipped by this connection*,** since a run counts rows for a connection, not an
+   account (item 2).
+3. **The drawing's four-row table is a sentence list.** The words come from the drawing's own sentences; the layout of
+   the box was not compared with the PNG.
+4. **The Member and Viewer read the two connections' names** (item 1, approved with the amendment).
+
+**Not proved.** Layout against `account-feed.png` at 1440 and at the narrow width (no render was compared); the
+route against a real browser session; `scripts/check.sh` (the phase gate) was not run, only the two suites and the
+slice gates above. The serial `test_performance.py` and the Docker tests were not run. Slice 27.9 runs the gate.

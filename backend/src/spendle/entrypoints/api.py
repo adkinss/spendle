@@ -327,6 +327,7 @@ from spendle.sync.adapters.reported import SqlReportedNames
 from spendle.sync.adapters.simplefin import SimpleFinProvider
 from spendle.sync.adapters.statement_file import StatementFiles as TheStatementFiles
 from spendle.sync.api.connections import connections_router
+from spendle.sync.api.feed import account_feed_router
 from spendle.sync.api.importing import imports_router as paypal_imports_router
 from spendle.sync.api.plaid import plaid_router
 from spendle.sync.api.reported import reported_accounts_router
@@ -338,6 +339,7 @@ from spendle.sync.application.connections import (
     RenameConnection,
     ValidateConnection,
 )
+from spendle.sync.application.feed import ReadTheFeedOfAnAccount
 from spendle.sync.application.history import ReadRuns
 from spendle.sync.application.importing import ImportAFile, PreviewAFile, TheReadings
 from spendle.sync.application.mapping import (
@@ -970,6 +972,11 @@ def build(
             # The accounts a connection's bank reported, and the three decisions an Owner makes
             # about them (`SYN-R14` to `SYN-R20`): the same sync database, because the mapping and
             # the account it makes commit as one act.
+            # `SYN-R63`: what feeds one account, read by any member who may read the account.
+            account_feed_router(
+                viewer_for=viewer_for,
+                read_the_feed=ReadTheFeedOfAnAccount(database=sync_database),
+            ),
             reported_accounts_router(
                 viewer_for=viewer_for,
                 read_reported_accounts=ReadReportedAccounts(database=sync_database),

@@ -774,6 +774,12 @@ class SyncRuns(Protocol):
         """
         ...
 
+    async def skipped_before_the_switch(self, connection_id: str) -> int:
+        """`SYN-R63`: the sum of `before_the_switch` over every run of this connection, which is the
+        number of rows its feed did not store for being dated on or before a switch-over date.
+        """
+        ...
+
     async def last_started_at(self, connection_id: str) -> datetime | None:
         """`SYN-R22`: when this connection's last run that ended began, or nothing if none has.
 

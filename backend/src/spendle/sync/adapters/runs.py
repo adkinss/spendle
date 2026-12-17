@@ -94,6 +94,15 @@ class SqlSyncRuns:
         )
         return [_a_run(row) for row in found.mappings()]
 
+    async def skipped_before_the_switch(self, connection_id: str) -> int:
+        """`SYN-R63`: the sum of `before_the_switch` over this connection's runs, or zero."""
+        found = await self._connection.execute(
+            sa.select(sa.func.coalesce(sa.func.sum(tables.sync_runs.c.before_the_switch), 0)).where(
+                tables.sync_runs.c.connection_id == connection_id
+            )
+        )
+        return int(found.scalar_one())
+
     async def last_started_at(self, connection_id: str) -> datetime | None:
         """`SYN-R22`: the start of this connection's newest run that has ended, or nothing.
 

@@ -1,7 +1,7 @@
 # An amendment to `003-simplefin.md`: an account's page can read which connection feeds it
 
-**Status: drafted on 2026-12-16 for slice 27.8d of `PLAN.md` (D73). NOT yet approved by the user.** Nothing
-in `specs/` has changed, and no code for it is written. The user chose this shape on 2026-12-16 when asked
+**Status: drafted on 2026-12-16 for slice 27.8d of `PLAN.md` (D73). APPROVED by the user on 2026-12-16 and applied to `specs/003-simplefin.md` (`SYN-R63`, `SYN-S65`).** Nothing
+in `specs/` had changed when it was drafted; it was applied after the approval. The user chose this shape on 2026-12-16 when asked
 how the account page learns its feed: *a small read route in the sync area, readable by anyone who may read
 the account, with the amendment first.*
 
